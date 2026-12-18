@@ -92,8 +92,15 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .big{font-size:52px;margin-top:6px}
 .sub{font-size:16px;margin-top:2px}
 .price{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
-.price label{font-weight:600}
-.price input{width:110px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);text-align:right}
+.price .plabel{font-weight:600}
+.pbtn{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.pbtn small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
+.pbtn.on{border:2px solid var(--green)}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;max-width:320px}
+#pad[hidden]{display:none}
+#pad button{min-height:52px;font-size:22px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+#pad button[data-k="ok"]{background:var(--green);color:#fff;border:0;font-size:17px}
+#padHelp{grid-column:1/-1;font-size:13px;color:var(--mute);margin:0}
 .price[hidden]{display:none}
 #psrc{font-size:13px;color:var(--mute);margin-top:4px}
 .fiab{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;font-size:15px}
@@ -151,7 +158,8 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
     <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
   <div class="lab" id="labNote" hidden></div>
-  <div class="price" id="priceRow" hidden><label for="price">Prix payé</label><input id="price" inputmode="decimal" placeholder="0,00" autocomplete="off"> €</div>
+  <div class="price" id="priceRow" hidden><span class="plabel">Prix payé</span><button type="button" class="pbtn" id="priceBtn" aria-label="Modifier le prix payé"></button></div>
+  <div id="pad" hidden><p id="padHelp">Tape les chiffres du prix, sans virgule : 2, 4, 9 = 2,49 €</p><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Effacer">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok">OK</button></div>
   <div id="psrc"></div>
   <div class="meta" id="ref"></div>
   <div id="nocover" hidden><p id="ncTitle"></p><p id="ncWhy"></p><p class="meta" id="ncCat"></p>
@@ -258,7 +266,6 @@ function showErr(t){$("err").textContent=t||""}
 function pctFr(x){return (x*100).toLocaleString("fr-FR",{maximumFractionDigits:0})+" %"}
 
 function eur(x){return x.toLocaleString("fr-FR",{style:"currency",currency:"EUR"})}
-function parsePrix(t){const v=parseFloat(String(t).replace(/\s/g,"").replace(",","."));return v>0&&v<1000?v:null}
 let cur=null; // {code,p,res,prix,src,photo}
 let scanOpen=false;
 
@@ -266,13 +273,13 @@ async function lookup(code,photo){
   code=String(code).replace(/\D/g,"");
   if(!code){showErr("Tape les chiffres sous le code-barres.");return}
   if(!eanValide(code)){showErr("Code-barres incomplet ou mal recopié : vérifie les chiffres (8, 12 ou 13).");return}
-  showErr("");busy=true;cur=null;
+  showErr("");busy=true;cur=null;$("pad").hidden=true;saisie=null;
   montrerImages(photo,null);
   $("result").hidden=false;$("avg").hidden=true;$("priceRow").hidden=true;
   $("pname").textContent="Recherche…";$("pbrand").textContent=code;
   for(const id of ["amount","pct","psrc","ref","warn","more","legP","legR"])$(id).textContent="";$("split").hidden=true;$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;$("barfill").style.width="0";
   try{
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?lc=fr&fields=product_name,brands,image_front_small_url,categories_tags_fr,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?lc=fr&fields=product_name,brands,product_quantity,product_quantity_unit,image_front_small_url,categories_tags_fr,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
     if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
     const d=await r.json();
     if(d.status!==1){cur={code,p:null,photo,res:{part:null,motif:"absent",how:"Produit absent d'Open Food Facts."}};render();return}
@@ -282,9 +289,11 @@ async function lookup(code,photo){
     render();save();
     busy=false; // le scan reprend tout de suite, la recherche de prix continue en arrière-plan
     if(c.attente){
-      const pr=await prixReleve(code);
+      // 1. relevés de ce produit ; 2. sinon, prix au kilo de sa catégorie × son poids.
+      const [pr,est]=await Promise.all([prixReleve(code),estimationCategorie(c.p,c.res)]);
       c.attente=false;
-      if(pr&&!c.prix){c.prix=pr.prix;c.src=pr.src;c.n=pr.n}
+      const x=pr||est;
+      if(x&&!c.prix){c.prix=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime}
       if(cur===c){render();save()}
     }
   }catch(e){
@@ -306,6 +315,35 @@ async function prixReleve(code){
     const m=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
     return{prix:Math.round(m*100)/100,n:v.length,src:v.length===1?"1 relevé en magasin (Open Prices)":`médiane de ${v.length} relevés en magasin sur 12 mois (Open Prices)`};
   }catch{return null}
+}
+
+// Prix estimé : médiane du prix au kilo (ou au litre) des produits de la même catégorie relevés
+// en France sur 18 mois, multipliée par le poids du produit. On essaie la catégorie la plus précise,
+// puis celle de la ligne du barème (sauf les paniers, trop larges).
+async function estimationCategorie(p,res){
+  const q=+p.product_quantity,u=String(p.product_quantity_unit||"g").toLowerCase();
+  if(!(q>0)||!["g","ml"].includes(u)||res.part==null)return null;
+  const tags=(p.categories_tags||[]).filter(t=>t.startsWith("en:")),cand=[];
+  if(tags.length)cand.push(tags[tags.length-1]);
+  const row=BAREME.find(x=>x.p===res.ref);
+  if(row&&!/^Panier|par défaut/.test(row.p)&&!cand.includes(row.tags[0]))cand.push(row.tags[0]);
+  const depuis=Date.now()-548*864e5;
+  for(const t of cand){
+    try{
+      const r=await fetch(`https://prices.openfoodfacts.org/api/v1/prices?product__categories_tags__contains=${encodeURIComponent(t)}&currency=EUR&order_by=-date&size=100`,{signal:AbortSignal.timeout(8000)});
+      if(!r.ok)continue;
+      const v=((await r.json()).items||[]).filter(x=>!x.price_per&&!x.price_is_discounted&&new Date(x.date)>depuis
+          &&x.product&&x.product.product_quantity>0&&String(x.product.product_quantity_unit||"g").toLowerCase()===u
+          &&x.location&&/france/i.test(x.location.osm_address_country||""))
+        .map(x=>x.price/x.product.product_quantity).sort((a,b)=>a-b);
+      if(v.length<5)continue;
+      const m=v[Math.floor(v.length/2)],i=(p.categories_tags||[]).indexOf(t),fr=(p.categories_tags_fr||[])[i];
+      const nom=fr&&!/^[a-z]{2}:/.test(fr)?fr:t.slice(3).replace(/-/g," ");
+      return{prix:Math.round(m*q*20)/20,n:v.length,estime:true,
+        src:`estimé : ${eur(m*1000)} ${u==="g"?"le kilo":"le litre"} en moyenne pour « ${nom} » (${v.length} relevés en France) × ${q} ${u}`};
+    }catch{}
+  }
+  return null;
 }
 
 // ---- Ce qu'on sait en plus du produit (Open Food Facts) ----
@@ -349,7 +387,8 @@ function fiabilite(res,ori,label,prix){
   if(ori&&ori.fr===false&&!/importée/.test(res.ref)){n=0;origineDite=true;r.push("Origine "+ori.txt+" : les chiffres de l'Observatoire décrivent les filières françaises.")}
   else if(ori&&ori.fr===null)n=Math.min(n,1);
   if(label){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, la part réelle est sans doute plus haute que la moyenne.")}
-  if(prix.src&&prix.src!=="toi"&&prix.n<3)r.push("Prix basé sur "+(prix.n===1?"un seul relevé":prix.n+" relevés")+" en magasin : le montant peut varier.");
+  if(prix.estime)r.push("Prix estimé d'après des produits de la même catégorie, pas relevé pour ce produit : corrige-le si tu l'as sous les yeux.");
+  else if(prix.src&&prix.src!=="toi"&&prix.n<3)r.push("Prix basé sur "+(prix.n===1?"un seul relevé":prix.n+" relevés")+" en magasin : le montant peut varier.");
   return{niveau:["faible","moyenne","bonne"][n],raisons:r,origineDite};
 }
 
@@ -390,10 +429,10 @@ function render(){
     // Arrondi aux 10 centimes : une moyenne de filière ne permet pas plus de précision.
     const prod=Math.round(cur.prix*res.part*10)/10;
     $("amount").textContent="≈ "+eur(prod);
-    $("pct").textContent="pour le producteur, sur "+eur(cur.prix)+" payés ("+cts+" %)";
+    $("pct").textContent="pour le producteur, sur "+(cur.estime?"≈ "+eur(cur.prix)+" (prix estimé, ":eur(cur.prix)+" payés (")+cts+" %)";
     $("legP").textContent="≈ "+eur(prod);$("legR").textContent="≈ "+eur(Math.max(0,cur.prix-prod));
-    $("psrc").textContent=cur.src==="toi"?"Prix saisi par toi.":"Prix : "+cur.src+". Change-le si tu as payé autre chose.";
-    $("more").textContent="Touche pour le détail";$("more").className="";
+    $("psrc").textContent=cur.src==="toi"?"Prix saisi par toi.":"Prix "+(cur.estime?"":": ")+cur.src+". Touche le prix pour le corriger.";
+    $("more").textContent=cur.estime?"Prix estimé · touche pour corriger":"Touche pour le détail";$("more").className=cur.estime?"cta":"";
   }else{
     // Sans prix, un montant ne veut rien dire : on montre la part du prix.
     $("amount").textContent=cts+" % du prix";
@@ -402,7 +441,7 @@ function render(){
     $("psrc").textContent=cur.attente?"Recherche d'un prix relevé en magasin…":"Aucun prix relevé pour ce produit : indique le prix payé pour voir le montant.";
     $("more").textContent=cur.attente?"Recherche du prix…":"Touche pour ajouter le prix payé";$("more").className=cur.attente?"":"cta";
   }
-  if(document.activeElement!==$("price"))$("price").value=cur.prix?cur.prix.toFixed(2).replace(".",","):"";
+  majPrixBtn();
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
   $("fiab").hidden=false;$("fiab").className="fiab f-"+f.niveau;$("fiab").querySelector("span").textContent="Fiabilité : "+f.niveau;
   $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : prix garanti au producteur. La part réelle est probablement plus élevée que cette moyenne.":"";
@@ -414,12 +453,25 @@ function render(){
   $("why").hidden=false;
   $("warn").textContent="Calcul : part moyenne du producteur dans la filière (Observatoire de la formation des prix et des marges, rapport 2026, catégorie « "+res.ref+" », "+cts+" %) × prix. Le montant réel pour cette marque peut être différent.";
 }
-$("price").addEventListener("input",()=>{
-  if(!cur||cur.res.part==null)return;
-  const v=parsePrix($("price").value);if(!v)return;
-  cur.prix=v;cur.src="toi";render();save();
+// ---- Pavé de prix façon caisse : les chiffres entrent par la droite (2 → 0,02 · 24 → 0,24 · 249 → 2,49 €).
+// Pas de clavier système, pas de virgule, le montant se met à jour à chaque chiffre.
+let saisie=null;
+function majPrixBtn(){
+  const b=$("priceBtn");b.textContent="";b.classList.toggle("on",!$("pad").hidden);
+  if(saisie)b.textContent=eur(+saisie/100);
+  else if(cur&&cur.prix){b.textContent=eur(cur.prix);if(cur.estime){const s=document.createElement("small");s.textContent="estimé";b.appendChild(s)}}
+  else b.textContent=$("pad").hidden?"Saisir":"0,00 €";
+}
+function ouvrirPave(){$("pad").hidden=false;saisie="";majPrixBtn()}
+function fermerPave(){$("pad").hidden=true;saisie=null;majPrixBtn()}
+$("priceBtn").addEventListener("click",e=>{e.stopPropagation();if(!cur||cur.res.part==null)return;$("pad").hidden?ouvrirPave():fermerPave()});
+$("pad").addEventListener("click",e=>{
+  e.stopPropagation();const k=e.target.closest("button")&&e.target.closest("button").dataset.k;if(!k||!cur)return;
+  if(k==="ok"){fermerPave();return}
+  if(k==="del")saisie=saisie.slice(0,-1);
+  else if(saisie.length<5&&!(saisie===""&&k==="0"))saisie+=k;
+  if(saisie){cur.prix=+saisie/100;cur.src="toi";cur.estime=false;render();save()}else majPrixBtn();
 });
-$("price").addEventListener("change",()=>{if(cur&&!parsePrix($("price").value)){cur.prix=null;cur.src=null;render();save()}});
 
 // ---- Écran « Produits couverts » (construit à partir du barème : une seule source de chiffres) ----
 const FILIERES=[
@@ -574,7 +626,7 @@ function trouve(c,photo){
 $("sheet").addEventListener("click",e=>{
   if(!$("sheet").classList.contains("full")&&!e.target.closest("button,input,summary")){
     $("sheet").classList.add("full");
-    if(cur&&cur.res.part!=null&&!cur.prix&&!cur.attente)$("price").focus();
+    if(cur&&cur.res.part!=null&&!cur.attente&&(!cur.prix||cur.estime))ouvrirPave();
   }
 });
 // Glisser la fiche vers le bas : retour au scan.
