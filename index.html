@@ -99,6 +99,10 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .pbtn small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
 .pbtn.on{border:2px solid var(--green)}
 .price{flex-direction:column;align-items:stretch;gap:6px}
+.sl{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:10px}
+.sl span{font-size:13px;color:var(--mute)}
+.sl b{text-align:right;font-variant-numeric:tabular-nums}
+.sl input{width:100%;height:44px;margin:0;accent-color:var(--green);touch-action:pan-x}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
@@ -169,8 +173,9 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
     <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
   <div class="lab" id="labNote" hidden></div>
-  <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix ?</span><div class="chips" id="chips" role="group" aria-label="Choisir le prix payé"></div></div>
-  <div id="pad" hidden><p id="padHelp">Tape les chiffres du prix, sans virgule : 2, 4, 9 = 2,49 €</p><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Effacer">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok">OK</button></div>
+  <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix ? Fais glisser</span>
+    <div class="sl"><span>Euros</span><input type="range" id="rE" min="0" max="20" step="1" aria-label="Euros"><b id="vE"></b></div>
+    <div class="sl"><span>Centimes</span><input type="range" id="rC" min="0" max="99" step="1" aria-label="Centimes"><b id="vC"></b></div></div>
   <div id="psrc"></div>
   <div class="meta" id="ref"></div>
   <div id="nocover" hidden><p id="ncTitle"></p><p id="ncWhy"></p><p class="meta" id="ncCat"></p>
@@ -287,7 +292,7 @@ async function lookup(code,photo){
   code=String(code).replace(/\D/g,"");
   if(!code){showErr("Tape les chiffres sous le code-barres.");return}
   if(!eanValide(code)){showErr("Code-barres incomplet ou mal recopié : vérifie les chiffres (8, 12 ou 13).");return}
-  showErr("");busy=true;cur=null;$("pad").hidden=true;saisie=null;
+  showErr("");busy=true;cur=null;
   montrerImages(photo,null);
   $("result").hidden=false;$("avg").hidden=true;$("priceRow").hidden=true;
   $("pname").textContent="Recherche…";$("pbrand").textContent=code;
@@ -310,7 +315,7 @@ async function lookup(code,photo){
         const req=prixReleve(code).then(r=>{if(r)mettreEnCache(code,r);return r});
         x=await Promise.race([req,new Promise(r=>setTimeout(()=>r(null),1200))]);
         c.attente=false;
-        if(!x)req.then(r=>{if(r&&cur===c&&c.estime){c.releve=r;dessinerChips()}});
+        // (un relevé arrivé en retard est seulement mis en cache : le chiffre affiché ne bouge pas)
       }
       if(!x)x=estimationStatique(c.p,c.res);
       if(x){c.prix=c.base=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime;c.parKg=!!x.parKg}
@@ -462,7 +467,7 @@ function render(){
     $("psrc").textContent="Aucun prix connu pour ce produit : touche ton prix ci-dessus pour voir le montant.";
     $("more").textContent="Touche pour le détail";$("more").className="";
   }
-  dessinerChips();
+  majCurseurs();
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
   $("fiab").hidden=false;$("fiab").className="fiab f-"+f.niveau;$("fiab").querySelector("span").textContent="Fiabilité : "+f.niveau;
   $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : prix garanti au producteur. La part réelle est probablement plus élevée que cette moyenne.":"";
@@ -474,45 +479,28 @@ function render(){
   $("why").hidden=false;
   $("warn").textContent="Calcul : part moyenne du producteur dans la filière (Observatoire de la formation des prix et des marges, rapport 2026, catégorie « "+res.ref+" », "+cts+" %) × prix. Le montant réel pour cette marque peut être différent.";
 }
-// ---- Choix du prix en un geste : des prix « de magasin » autour de l'estimation, un seul appui.
-// « Autre… » ouvre un pavé façon caisse (2, 4, 9 = 2,49 €) pour les cas restants.
-function prixRonds(base){
-  const s=new Set();
-  for(const f of [.6,.7,.8,.9,1.1,1.25,1.4,1.6,1.85]){
-    const v=base*f;s.add(v<1?Math.max(.05,Math.round(v*20)/20):Math.round((Math.floor(v*10)/10+.09)*100)/100);
-  }
-  return [...s];
-}
-function dessinerChips(){
-  const box=$("chips");box.textContent="";
+// ---- Prix en deux curseurs : euros et centimes. On glisse, le montant suit en direct.
+function majCurseurs(){
   if(!cur||cur.res.part==null||cur.attente)return;
-  const base=cur.base||cur.prix,vals=new Set(base?prixRonds(base):[.99,1.49,1.99,2.49,2.99,3.99,4.99]);
-  if(base)vals.add(base);if(cur.prix)vals.add(cur.prix);if(cur.releve)vals.add(cur.releve.prix);
-  let sel=null;
-  for(const v of [...vals].sort((a,b)=>a-b)){
-    const b=document.createElement("button");b.type="button";b.textContent=eur(v)+(cur.parKg?"/kg":"");
-    const note=cur.releve&&v===cur.releve.prix?"relevé":v===base&&cur.estime?"estimé":"";
-    if(note){const s=document.createElement("small");s.textContent=note;b.appendChild(s)}
-    if(cur.prix&&Math.abs(v-cur.prix)<.001){b.classList.add("sel");sel=b}
-    b.addEventListener("click",e=>{e.stopPropagation();cur.prix=v;cur.src=cur.releve&&v===cur.releve.prix?cur.releve.src:"toi";cur.estime=false;cur.n=cur.releve?cur.releve.n:null;fermerPave();render();save()});
-    box.appendChild(b);
-  }
-  const o=document.createElement("button");o.type="button";o.className="autre";o.textContent=saisie!=null?"OK":"Autre…";
-  o.addEventListener("click",e=>{e.stopPropagation();if(saisie!=null){fermerPave();return}
-    if(scanOpen)$("sheet").classList.add("full");ouvrirPave()});
-  box.appendChild(o);
-  if(sel)requestAnimationFrame(()=>{box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2});
+  const p=cur.prix||0,e=Math.floor(p+1e-9),c=Math.round((p-e)*100);
+  $("rE").max=Math.max(20,Math.ceil((cur.base||p)*3));
+  if(document.activeElement!==$("rE"))$("rE").value=e;
+  if(document.activeElement!==$("rC"))$("rC").value=c;
+  $("vE").textContent=e+" €";$("vC").textContent=String(c).padStart(2,"0");
 }
-let saisie=null;
-function ouvrirPave(){$("pad").hidden=false;saisie="";dessinerChips()}
-function fermerPave(){$("pad").hidden=true;saisie=null;dessinerChips()}
-$("pad").addEventListener("click",e=>{
-  e.stopPropagation();const k=e.target.closest("button")&&e.target.closest("button").dataset.k;if(!k||!cur)return;
-  if(k==="ok"){fermerPave();return}
-  if(k==="del")saisie=saisie.slice(0,-1);
-  else if(saisie.length<5&&!(saisie===""&&k==="0"))saisie+=k;
-  if(saisie){cur.prix=+saisie/100;cur.src="toi";cur.estime=false;render();save()}
-});
+function lireCurseurs(){
+  const v=+$("rE").value+ +$("rC").value/100;
+  $("vE").textContent=$("rE").value+" €";$("vC").textContent=String($("rC").value).padStart(2,"0");
+  if(v>0){cur.prix=Math.round(v*100)/100;cur.src="toi";cur.estime=false;render()}
+}
+for(const id of ["rE","rC"]){
+  $(id).addEventListener("input",e=>{e.stopPropagation();if(cur&&cur.res.part!=null)lireCurseurs()});
+  $(id).addEventListener("change",()=>{if(cur)save()});
+  $(id).addEventListener("click",e=>e.stopPropagation());
+  // le geste sur un curseur ne doit pas être pris pour « glisser la fiche vers le bas »
+  $(id).addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
+  $(id).addEventListener("touchend",e=>e.stopPropagation(),{passive:true});
+}
 
 // ---- Écran « Produits couverts » (construit à partir du barème : une seule source de chiffres) ----
 const FILIERES=[
