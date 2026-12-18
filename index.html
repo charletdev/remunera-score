@@ -56,7 +56,9 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .g-A{background:#00a862}.g-B{background:#7cc242}.g-C{background:#f2c200;color:#0b0b10}.g-D{background:#f28c28}.g-E{background:#e53935}.g-x{background:#8a9095}
 #pname{font-size:20px}
 #pbrand{color:var(--mute);font-size:14px}
-.big{font-size:44px;margin-top:16px}
+.big{font-size:44px;margin-top:6px}
+.avg{display:inline-block;margin-top:16px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.avg[hidden]{display:none}
 .bar{height:14px;background:light-dark(#d6e6dc,#1d3a2a);border-radius:7px;overflow:hidden;margin:8px 0 4px}
 .bar i{display:block;height:100%;background:var(--green)}
 .meta{font-size:14px;color:var(--mute);margin:10px 0 0}
@@ -66,6 +68,7 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 <p id="err" role="alert"></p>
 <section id="result" hidden aria-live="polite">
   <div class="top"><div class="grade" id="grade"></div><div><h2 id="pname"></h2><div id="pbrand"></div></div></div>
+  <div class="avg" id="avg" hidden>Moyenne de la filière, pas cette marque</div>
   <div class="big" id="pct"></div>
   <div class="bar"><i id="barfill"></i></div>
   <div class="meta" id="ref"></div>
@@ -89,54 +92,56 @@ footer a{color:inherit}
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script id="logic">
 // ---- Barème OFPM 2026 (même logique que remunera_score.py) ----
+// fam : catégorie qui doit aussi être présente pour qu'un mot-clé compte (pas pour une catégorie exacte).
+const LAIT="en:dairies",VIANDE="en:meats-and-their-products",MER="en:seafood",CEREALES="en:cereals-and-their-products";
 const BAREME = [
-  {p:"Beurre plaquette 250 g",part:.626,tags:["en:butters"],mots:["butter"]},
-  {p:"Bûchette de chèvre",part:.581,tags:["en:goat-cheeses"],mots:["goat-cheese","goats-milk-cheese"]},
-  {p:"Emmental",part:.512,tags:["en:emmentals"],mots:["emmental"]},
-  {p:"Camembert",part:null,tags:["en:camemberts"],mots:["camembert"]},
-  {p:"Yaourt nature",part:.133,tags:["en:plain-yogurts"],mots:["plain-yogurt","plain-yoghurt","yogurt","yoghurt"]},
-  {p:"Lait UHT demi-écrémé",part:.489,tags:["en:semi-skimmed-milks"],mots:["semi-skimmed-milk"]},
-  {p:"Jambon cuit",part:.169,tags:["en:cooked-hams","en:white-hams","en:hams"],mots:["cooked-ham","white-ham"]},
-  {p:"Côte de porc",part:.421,tags:["en:pork-chops"],mots:["pork-chop"]},
-  {p:"Rôti de porc",part:null,tags:["en:pork-roasts"],mots:["pork-roast"]},
-  {p:"Longe de porc (viande de porc par défaut)",part:.493,tags:["en:pork"],mots:[]},
-  {p:"Steak haché 15 % MG",part:.602,tags:["en:ground-beef"],mots:["ground-beef","minced-beef","beef-burger","hache"]},
-  {p:"Panier viande de veau",part:.707,tags:["en:veal"],mots:["veal"]},
-  {p:"Viande ovine fraîche",part:.34,tags:["en:lamb-meat"],mots:["lamb","mutton"]},
-  {p:"Panier viande de bœuf",part:.634,tags:["en:beef"],mots:["beef"]},
-  {p:"Poulet entier Label Rouge",part:.466,tags:["en:whole-chickens"],mots:["whole-chicken"]},
-  {p:"Escalope / filet de poulet",part:.396,tags:["en:chicken-breasts"],mots:["chicken-breast","chicken-fillet","chicken-escalope"]},
-  {p:"Cuisse de poulet",part:.364,tags:["en:chicken-legs"],mots:["chicken-leg","chicken-thigh","drumstick"]},
-  {p:"Baguette",part:.06,tags:["en:baguettes"],mots:["baguette"]},
-  {p:"Pâtes sèches",part:.22,tags:["en:dry-pastas"],mots:["dry-pasta","pastas"]},
-  {p:"Moule de bouchot",part:.55,tags:["en:mussels"],mots:["mussel"]},
-  {p:"Saumon fumé (matière importée)",part:.41,tags:["en:smoked-salmons"],mots:["smoked-salmon"]},
-  {p:"Truite portion",part:.45,tags:["en:trouts"],mots:["trout"]},
-  {p:"Filet de lieu noir",part:null,tags:["en:pollock-fillets"],mots:["pollock","saithe","coley"]},
-  {p:"Pomme de terre",part:null,tags:["en:potatoes"],mots:["potato"]},
-  {p:"Panier de 9 fruits (prix expédition)",part:.5,tags:["en:fresh-fruits"],mots:["fresh-fruit"]},
-  {p:"Panier de 10 légumes (prix expédition)",part:.5,tags:["en:fresh-vegetables"],mots:["fresh-vegetable"]},
-  {p:"Panier 5 produits laitiers",part:.374,tags:["en:dairies"],mots:["dairies","cheeses","milks"]}
+  {p:"Beurre plaquette 250 g",part:.626,tags:["en:butters"],mots:["butter"],fam:LAIT},
+  {p:"Bûchette de chèvre",part:.581,tags:["en:goat-cheeses"],mots:["goat-cheese", "goats-milk-cheese"],fam:LAIT},
+  {p:"Emmental",part:.512,tags:["en:emmentals"],mots:["emmental"],fam:LAIT},
+  {p:"Camembert",part:null,tags:["en:camemberts"],mots:["camembert"],fam:LAIT},
+  {p:"Yaourt nature",part:.133,tags:["en:plain-yogurts"],mots:["plain-yogurt", "plain-yoghurt", "natural-yogurt"],fam:LAIT},
+  {p:"Lait UHT demi-écrémé",part:.489,tags:["en:semi-skimmed-milks"],mots:["semi-skimmed-milk"],fam:LAIT},
+  {p:"Jambon cuit",part:.169,tags:["en:cooked-hams", "en:white-hams"],mots:["cooked-ham", "white-ham"],fam:VIANDE},
+  {p:"Côte de porc",part:.421,tags:["en:pork-chops"],mots:["pork-chop"],fam:VIANDE},
+  {p:"Rôti de porc",part:null,tags:["en:pork-roasts"],mots:["pork-roast"],fam:VIANDE},
+  {p:"Longe de porc (viande de porc par défaut)",part:.493,tags:["en:pork"],mots:[],fam:VIANDE},
+  {p:"Steak haché 15 % MG",part:.602,tags:["en:ground-beef"],mots:["ground-beef", "minced-beef", "beef-burger", "steak-hache", "boeuf-hache"],fam:VIANDE},
+  {p:"Panier viande de veau",part:.707,tags:["en:veal", "en:veal-meat"],mots:["veal"],fam:VIANDE},
+  {p:"Viande ovine fraîche",part:.34,tags:["en:lamb-meat"],mots:["lamb", "mutton"],fam:VIANDE},
+  {p:"Panier viande de bœuf",part:.634,tags:["en:beef"],mots:["beef"],fam:VIANDE},
+  {p:"Poulet entier Label Rouge",part:.466,tags:["en:whole-chickens"],mots:["whole-chicken"],fam:VIANDE},
+  {p:"Escalope / filet de poulet",part:.396,tags:["en:chicken-breasts"],mots:["chicken-breast", "chicken-fillet", "chicken-escalope"],fam:VIANDE},
+  {p:"Cuisse de poulet",part:.364,tags:["en:chicken-legs", "en:chicken-thighs"],mots:["chicken-leg", "chicken-thigh", "drumstick"],fam:VIANDE},
+  {p:"Baguette",part:.06,tags:["en:baguettes"],mots:["baguette"],fam:CEREALES},
+  {p:"Pâtes sèches",part:.22,tags:["en:dry-pastas"],mots:["dry-pasta", "dried-pasta"],fam:CEREALES},
+  {p:"Moule de bouchot",part:.55,tags:["en:mussels"],mots:["mussel"],fam:MER},
+  {p:"Saumon fumé (matière importée)",part:.41,tags:["en:smoked-salmons"],mots:["smoked-salmon"],fam:MER},
+  {p:"Truite portion",part:.45,tags:["en:trouts"],mots:["trout"],fam:MER},
+  {p:"Filet de lieu noir",part:null,tags:["en:pollock-fillets"],mots:["pollock", "saithe", "coley"],fam:MER},
+  {p:"Pomme de terre",part:null,tags:["en:potatoes"],mots:[],fam:null},
+  {p:"Panier de 9 fruits (prix expédition)",part:.5,tags:["en:fresh-fruits"],mots:[],fam:null},
+  {p:"Panier de 10 légumes (prix expédition)",part:.5,tags:["en:fresh-vegetables"],mots:[],fam:null},
+  {p:"Panier 5 produits laitiers",part:.374,tags:["en:dairies"],mots:[],fam:null}
 ];
-const EXCLUS=["peanut","nut-butter","cocoa","shea","plant-based","soy","almond","oat-","rice-milk","coconut","vegan","vegetarian","substitute","analogue","broth","stock","flavour","flavor","crisps","chips","sauce","soup","meals","pizza","sandwich","biscuit","cake","candies","chocolate"];
-const HORS=["broth","stock","sauce","condiment","meals","snack","canned","soup","pizza","sandwich","biscuit","confection","dehydrated","baby-food"];
+const EXCLUS=["peanut", "nut-butter", "legume", "cocoa", "shea", "plant-based", "non-dairy", "dairy-substitute", "soy", "almond", "oat-", "rice-milk", "coconut", "vegan", "vegetarian", "substitute", "analogue", "broth", "stock", "flavour", "flavor", "crisps", "chips", "sauce", "soup", "meals", "pizza", "sandwich", "biscuit", "cake", "candies", "chocolate", "lettuce", "tomato"];
+const HORS=["broth", "stock", "sauce", "condiment", "meals", "snack", "canned", "soup", "pizza", "sandwich", "biscuit", "confection", "dehydrated", "baby-food", "compote", "fruit-yogurt", "yogurt-with-fruit", "flavoured-yogurt", "yogurt-drink", "fermented-milk-drink", "with-fruits", "raw-cured", "dry-cured", "dried-ham", "sausage", "merguez", "salami", "rillette", "-pate", "terrine", "meat-ball", "nugget", "breaded", "poultry-ham", "cooked-chicken", "cooked-poultr", "roasted", "-rotis", "roast-slices", "smoked-trout", "fresh-pasta", "gnocchi", "prepared-vegetables"];
 const BIO={p:"Panier bio lait + beurre",part:.411};
-const LAITIER=new Set(["Beurre plaquette 250 g","Emmental","Camembert","Yaourt nature","Lait UHT demi-écrémé","Panier 5 produits laitiers"]);
+const FAMILLE_BIO=new Set(["Beurre plaquette 250 g", "Lait UHT demi-écrémé"]);
 const BIO_LABELS=["en:organic","fr:ab-agriculture-biologique","en:eu-organic"];
 
 function score(part){if(part==null)return"?";return part>=.6?"A":part>=.45?"B":part>=.3?"C":part>=.15?"D":"E"}
 
 function evaluer(cats,labels){
-  cats=(cats||[]).map(c=>c.toLowerCase());labels=(labels||[]).map(l=>l.toLowerCase());
+  cats=(cats||[]).map(c=>c.toLowerCase().replace(/ /g,"-"));labels=(labels||[]).map(l=>l.toLowerCase());
   if(cats.some(c=>HORS.some(h=>c.includes(h))))return{ref:null,part:null,score:"?",how:"Produit transformé hors des filières suivies par l'Observatoire."};
   const bio=labels.some(l=>BIO_LABELS.includes(l));let sans=null;
   for(const L of BAREME){
     let how=null;
     if(L.tags.some(t=>cats.includes(t)))how="catégorie exacte";
-    else if(L.mots.some(m=>cats.some(c=>c.includes(m)&&!EXCLUS.some(x=>c.includes(x)))))how="mot-clé dans les catégories";
+    else if((L.fam==null||cats.includes(L.fam))&&L.mots.some(m=>cats.some(c=>c.includes(m)&&!EXCLUS.some(x=>c.includes(x)))))how="mot-clé dans les catégories";
     if(!how)continue;
     if(L.part==null){sans=sans||L.p;continue}
-    if(bio&&LAITIER.has(L.p))return{ref:BIO.p,part:BIO.part,score:score(BIO.part),how:"produit laitier bio"};
+    if(bio&&FAMILLE_BIO.has(L.p))return{ref:BIO.p,part:BIO.part,score:score(BIO.part),how:"lait ou beurre bio"};
     return{ref:L.p,part:L.part,score:score(L.part),how};
   }
   if(sans)return{ref:null,part:null,score:"?",how:`Reconnu (${sans}), mais l'Observatoire ne publie pas de chiffre pour ce produit.`};
@@ -158,7 +163,7 @@ async function lookup(code){
   if(code.length<8){showErr("Code-barres incomplet.");return}
   showErr("");busy=true;
   $("result").hidden=false;$("grade").className="grade g-x";$("grade").textContent="…";
-  $("pname").textContent="Recherche…";$("pbrand").textContent=code;$("pct").textContent="";$("ref").textContent="";$("warn").textContent="";$("barfill").style.width="0";
+  $("avg").hidden=true;$("pname").textContent="Recherche…";$("pbrand").textContent=code;$("pct").textContent="";$("ref").textContent="";$("warn").textContent="";$("barfill").style.width="0";
   try{
     const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,categories_tags,labels_tags`);
     if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
@@ -176,12 +181,13 @@ function render(code,p,res){
   $("pname").textContent=(p&&p.product_name)||"Produit "+code;
   $("pbrand").textContent=[(p&&p.brands)||"",code].filter(Boolean).join(" · ");
   if(res.part!=null){
-    $("pct").textContent=pctFr(res.part)+" pour le producteur";
+    $("avg").hidden=false;
+    $("pct").textContent="≈ "+pctFr(res.part)+" pour le producteur";
     $("barfill").style.width=(res.part*100)+"%";
-    $("ref").textContent="Référence : "+res.ref+" ("+res.how+")";
-    $("warn").textContent="Estimation : moyenne de la filière (Observatoire des prix et des marges, 2026), pas le chiffre réel de cette marque.";
+    $("ref").textContent="Filière de référence : "+res.ref+" ("+res.how+")";
+    $("warn").textContent="Estimation : part moyenne du producteur dans toute la filière (Observatoire de la formation des prix et des marges, rapport 2026). Le chiffre réel de cette marque peut être différent.";
   }else{
-    $("pct").textContent="";$("barfill").style.width="0";
+    $("avg").hidden=true;$("pct").textContent="";$("barfill").style.width="0";
     $("ref").textContent=res.how;$("warn").textContent="";
   }
   $("result").scrollIntoView({behavior:"smooth",block:"start"});
@@ -201,7 +207,7 @@ function drawHist(){
   for(const x of h){
     const li=document.createElement("li"),g=document.createElement("div"),t=document.createElement("div"),s=document.createElement("small");
     g.className="grade g-"+(x.score==="?"?"x":x.score);g.textContent=x.score;
-    t.textContent=x.name;s.textContent=x.part!=null?pctFr(x.part)+" producteur":"pas d'estimation";t.appendChild(s);
+    t.textContent=x.name;s.textContent=x.part!=null?"≈ "+pctFr(x.part)+" producteur (moyenne filière)":"pas d'estimation";t.appendChild(s);
     li.append(g,t);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
   }
 }

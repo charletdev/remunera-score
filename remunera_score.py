@@ -25,69 +25,84 @@ USER_AGENT = "RemuneraScore/0.1 (contact@exemple.fr)"
 API_URL = "https://world.openfoodfacts.org/api/v2/product/{code}?fields=product_name,brands,categories_tags,labels_tags"
 
 # Barème : du plus précis au plus général. Le premier qui correspond l'emporte.
-# "tags" : catégories Open Food Facts exactes.
-# "mots" : morceaux de texte cherchés dans les catégories, pour rattraper les noms de tags
-#          non vérifiés ou les variantes (ex. "en:plain-yoghurts").
+# "tags"    : catégories Open Food Facts exactes (suffisent à elles seules).
+# "mots"    : morceaux de texte cherchés dans les catégories, pour rattraper les noms de tags
+#             non vérifiés ou les variantes (ex. "en:plain-yoghurts").
+# "famille" : catégorie qui doit aussi être présente pour qu'un mot-clé compte. Évite que
+#             "beef" attrape les tomates cœur de bœuf, "butter" le beurre de cacahuète,
+#             ou "yogurt" les desserts au soja.
 # part = None : chiffre non publié par l'OFPM, on passe à la ligne suivante.
+LAIT = "en:dairies"
+VIANDE = "en:meats-and-their-products"
+MER = "en:seafood"
+CEREALES = "en:cereals-and-their-products"
 BAREME = [
     # --- Lait et produits laitiers (le bio est traité à part, voir plus bas) ---
-    {"produit": "Beurre plaquette 250 g", "part": 0.626, "tags": ["en:butters"], "mots": ["butter"]},
-    {"produit": "Bûchette de chèvre", "part": 0.581, "tags": ["en:goat-cheeses"], "mots": ["goat-cheese", "goats-milk-cheese"]},
-    {"produit": "Emmental", "part": 0.512, "tags": ["en:emmentals"], "mots": ["emmental"]},
-    {"produit": "Camembert", "part": None, "tags": ["en:camemberts"], "mots": ["camembert"]},
-    {"produit": "Yaourt nature", "part": 0.133, "tags": ["en:plain-yogurts"], "mots": ["plain-yogurt", "plain-yoghurt", "yogurt", "yoghurt"]},
-    {"produit": "Lait UHT demi-écrémé", "part": 0.489, "tags": ["en:semi-skimmed-milks"], "mots": ["semi-skimmed-milk"]},
+    {"produit": "Beurre plaquette 250 g", "part": 0.626, "tags": ["en:butters"], "mots": ["butter"], "famille": LAIT},
+    {"produit": "Bûchette de chèvre", "part": 0.581, "tags": ["en:goat-cheeses"], "mots": ["goat-cheese", "goats-milk-cheese"], "famille": LAIT},
+    {"produit": "Emmental", "part": 0.512, "tags": ["en:emmentals"], "mots": ["emmental"], "famille": LAIT},
+    {"produit": "Camembert", "part": None, "tags": ["en:camemberts"], "mots": ["camembert"], "famille": LAIT},
+    {"produit": "Yaourt nature", "part": 0.133, "tags": ["en:plain-yogurts"], "mots": ["plain-yogurt", "plain-yoghurt", "natural-yogurt"], "famille": LAIT},
+    {"produit": "Lait UHT demi-écrémé", "part": 0.489, "tags": ["en:semi-skimmed-milks"], "mots": ["semi-skimmed-milk"], "famille": LAIT},
     # --- Viande porcine ---
-    {"produit": "Jambon cuit", "part": 0.169, "tags": ["en:cooked-hams", "en:white-hams", "en:hams"], "mots": ["cooked-ham", "white-ham"]},
-    {"produit": "Côte de porc", "part": 0.421, "tags": ["en:pork-chops"], "mots": ["pork-chop"]},
-    {"produit": "Rôti de porc", "part": None, "tags": ["en:pork-roasts"], "mots": ["pork-roast"]},
-    {"produit": "Longe de porc (viande de porc par défaut)", "part": 0.493, "tags": ["en:pork"], "mots": []},
+    {"produit": "Jambon cuit", "part": 0.169, "tags": ["en:cooked-hams", "en:white-hams"], "mots": ["cooked-ham", "white-ham"], "famille": VIANDE},
+    {"produit": "Côte de porc", "part": 0.421, "tags": ["en:pork-chops"], "mots": ["pork-chop"], "famille": VIANDE},
+    {"produit": "Rôti de porc", "part": None, "tags": ["en:pork-roasts"], "mots": ["pork-roast"], "famille": VIANDE},
+    {"produit": "Longe de porc (viande de porc par défaut)", "part": 0.493, "tags": ["en:pork"], "mots": [], "famille": VIANDE},
     # --- Viande bovine et ovine ---
-    {"produit": "Steak haché 15 % MG", "part": 0.602, "tags": ["en:ground-beef"], "mots": ["ground-beef", "minced-beef", "beef-burger", "hache"]},
-    {"produit": "Panier viande de veau", "part": 0.707, "tags": ["en:veal"], "mots": ["veal"]},
-    {"produit": "Viande ovine fraîche", "part": 0.340, "tags": ["en:lamb-meat"], "mots": ["lamb", "mutton"]},
-    {"produit": "Panier viande de bœuf", "part": 0.634, "tags": ["en:beef"], "mots": ["beef"]},
+    {"produit": "Steak haché 15 % MG", "part": 0.602, "tags": ["en:ground-beef"], "mots": ["ground-beef", "minced-beef", "beef-burger", "steak-hache", "boeuf-hache"], "famille": VIANDE},
+    {"produit": "Panier viande de veau", "part": 0.707, "tags": ["en:veal", "en:veal-meat"], "mots": ["veal"], "famille": VIANDE},
+    {"produit": "Viande ovine fraîche", "part": 0.340, "tags": ["en:lamb-meat"], "mots": ["lamb", "mutton"], "famille": VIANDE},
+    {"produit": "Panier viande de bœuf", "part": 0.634, "tags": ["en:beef"], "mots": ["beef"], "famille": VIANDE},
     # --- Volaille ---
-    {"produit": "Poulet entier Label Rouge", "part": 0.466, "tags": ["en:whole-chickens"], "mots": ["whole-chicken"]},
-    {"produit": "Escalope / filet de poulet", "part": 0.396, "tags": ["en:chicken-breasts"], "mots": ["chicken-breast", "chicken-fillet", "chicken-escalope"]},
-    {"produit": "Cuisse de poulet", "part": 0.364, "tags": ["en:chicken-legs"], "mots": ["chicken-leg", "chicken-thigh", "drumstick"]},
+    {"produit": "Poulet entier Label Rouge", "part": 0.466, "tags": ["en:whole-chickens"], "mots": ["whole-chicken"], "famille": VIANDE},
+    {"produit": "Escalope / filet de poulet", "part": 0.396, "tags": ["en:chicken-breasts"], "mots": ["chicken-breast", "chicken-fillet", "chicken-escalope"], "famille": VIANDE},
+    {"produit": "Cuisse de poulet", "part": 0.364, "tags": ["en:chicken-legs", "en:chicken-thighs"], "mots": ["chicken-leg", "chicken-thigh", "drumstick"], "famille": VIANDE},
     # --- Céréales ---
-    {"produit": "Baguette", "part": 0.06, "tags": ["en:baguettes"], "mots": ["baguette"]},
-    {"produit": "Pâtes sèches", "part": 0.22, "tags": ["en:dry-pastas"], "mots": ["dry-pasta", "pastas"]},
+    {"produit": "Baguette", "part": 0.06, "tags": ["en:baguettes"], "mots": ["baguette"], "famille": CEREALES},
+    {"produit": "Pâtes sèches", "part": 0.22, "tags": ["en:dry-pastas"], "mots": ["dry-pasta", "dried-pasta"], "famille": CEREALES},
     # --- Pêche et aquaculture ---
-    {"produit": "Moule de bouchot", "part": 0.55, "tags": ["en:mussels"], "mots": ["mussel"]},
-    {"produit": "Saumon fumé (matière importée)", "part": 0.41, "tags": ["en:smoked-salmons"], "mots": ["smoked-salmon"]},
-    {"produit": "Truite portion", "part": 0.45, "tags": ["en:trouts"], "mots": ["trout"]},
-    {"produit": "Filet de lieu noir", "part": None, "tags": ["en:pollock-fillets"], "mots": ["pollock", "saithe", "coley"]},
-    # --- Fruits, légumes, pomme de terre ---
-    {"produit": "Pomme de terre", "part": None, "tags": ["en:potatoes"], "mots": ["potato"]},
-    {"produit": "Panier de 9 fruits (prix expédition)", "part": 0.50, "tags": ["en:fresh-fruits"], "mots": ["fresh-fruit"]},
-    {"produit": "Panier de 10 légumes (prix expédition)", "part": 0.50, "tags": ["en:fresh-vegetables"], "mots": ["fresh-vegetable"]},
+    {"produit": "Moule de bouchot", "part": 0.55, "tags": ["en:mussels"], "mots": ["mussel"], "famille": MER},
+    {"produit": "Saumon fumé (matière importée)", "part": 0.41, "tags": ["en:smoked-salmons"], "mots": ["smoked-salmon"], "famille": MER},
+    {"produit": "Truite portion", "part": 0.45, "tags": ["en:trouts"], "mots": ["trout"], "famille": MER},
+    {"produit": "Filet de lieu noir", "part": None, "tags": ["en:pollock-fillets"], "mots": ["pollock", "saithe", "coley"], "famille": MER},
+    # --- Fruits, légumes, pomme de terre (catégories exactes seulement : "potato" apparaît
+    #     dans en:cereals-and-potatoes, que porte tout le pain) ---
+    {"produit": "Pomme de terre", "part": None, "tags": ["en:potatoes"], "mots": [], "famille": None},
+    {"produit": "Panier de 9 fruits (prix expédition)", "part": 0.50, "tags": ["en:fresh-fruits"], "mots": [], "famille": None},
+    {"produit": "Panier de 10 légumes (prix expédition)", "part": 0.50, "tags": ["en:fresh-vegetables"], "mots": [], "famille": None},
     # --- Filets de sécurité par grande famille ---
-    {"produit": "Panier 5 produits laitiers", "part": 0.374, "tags": ["en:dairies"], "mots": ["dairies", "cheeses", "milks"]},
+    {"produit": "Panier 5 produits laitiers", "part": 0.374, "tags": ["en:dairies"], "mots": [], "famille": None},
 ]
 
-# Une catégorie qui contient un de ces mots n'est jamais rattachée par mot-clé :
-# beurre de cacahuète, boissons et yaourts végétaux, bouillons, plats préparés, etc.
-EXCLUS = ("peanut", "nut-butter", "cocoa", "shea", "plant-based", "soy", "almond", "oat-",
-          "rice-milk", "coconut", "vegan", "vegetarian", "substitute", "analogue", "broth",
-          "stock", "flavour", "flavor", "crisps", "chips", "sauce", "soup", "meals", "pizza",
-          "sandwich", "biscuit", "cake", "candies", "chocolate")
+# Une catégorie qui contient un de ces mots n'est jamais rattachée par mot-clé.
+EXCLUS = ("peanut", "nut-butter", "legume", "cocoa", "shea", "plant-based", "non-dairy", "dairy-substitute",
+          "soy", "almond", "oat-", "rice-milk", "coconut", "vegan", "vegetarian", "substitute", "analogue",
+          "broth", "stock", "flavour", "flavor", "crisps", "chips", "sauce", "soup", "meals", "pizza",
+          "sandwich", "biscuit", "cake", "candies", "chocolate", "lettuce", "tomato")
 
 # Produits transformés que l'OFPM ne suit pas : s'ils portent aussi une catégorie
 # comme en:beef (cas réel : un fond de veau déshydraté), on ne doit pas leur donner le score de la viande.
-# Pas "dessert", "spread" ni "beverage" : Open Food Facts range aussi les yaourts dans
-# en:dairy-desserts et le beurre dans en:dairy-spreads.
+# Pas "dessert", "spread" ni "beverage" : Open Food Facts range aussi les yaourts nature dans
+# en:dairy-desserts et le beurre dans en:dairy-spreads. Pas "cooked-charcuterie" : le jambon cuit en fait partie.
 HORS_PERIMETRE = ("broth", "stock", "sauce", "condiment", "meals", "snack", "canned",
                   "soup", "pizza", "sandwich", "biscuit", "confection", "dehydrated",
-                  "baby-food")
+                  "baby-food", "compote",
+                  # yaourts aux fruits, aromatisés, à boire : l'OFPM ne suit que le yaourt nature
+                  "fruit-yogurt", "yogurt-with-fruit", "flavoured-yogurt", "yogurt-drink",
+                  "fermented-milk-drink", "with-fruits",
+                  # charcuterie autre que le jambon cuit, viandes cuites ou élaborées
+                  "raw-cured", "dry-cured", "dried-ham", "sausage", "merguez", "salami", "rillette",
+                  "-pate", "terrine", "meat-ball", "nugget", "breaded", "poultry-ham", "cooked-chicken",
+                  "cooked-poultr", "roasted", "-rotis", "roast-slices",
+                  # poisson fumé autre que le saumon (seul suivi par l'OFPM), pâtes fraîches, légumes préparés (râpés…)
+                  "smoked-trout", "fresh-pasta", "gnocchi", "prepared-vegetables")
 
 BIO_LAITIER = {"produit": "Panier bio lait + beurre", "part": 0.411}
 DEFAUT = {"produit": "Défaut : moyenne des produits OFPM", "part": 0.44}
 
-# Lignes du barème qui sont des produits laitiers (pour le cas bio).
-FAMILLE_LAITIERE = {"Beurre plaquette 250 g", "Emmental", "Camembert", "Yaourt nature",
-                    "Lait UHT demi-écrémé", "Panier 5 produits laitiers"}
+# Le chiffre bio de l'OFPM porte sur le lait et le beurre : on ne l'applique qu'à ces lignes.
+FAMILLE_BIO = {"Beurre plaquette 250 g", "Lait UHT demi-écrémé"}
 
 
 def score(part):
@@ -107,7 +122,8 @@ def score(part):
 
 def trouver_ligne(categories, labels=()):
     """Renvoie (ligne du barème, comment elle a été trouvée)."""
-    categories = [c.lower() for c in categories]
+    # Open Food Facts garde parfois le texte saisi tel quel ("en:Ground beef") : on normalise.
+    categories = [c.lower().replace(" ", "-") for c in categories]
     if any(h in c for h in HORS_PERIMETRE for c in categories):
         return DEFAUT, "produit transformé hors des filières suivies"
     est_bio = any(l.lower() in ("en:organic", "fr:ab-agriculture-biologique", "en:eu-organic") for l in labels)
@@ -117,7 +133,8 @@ def trouver_ligne(categories, labels=()):
         trouve = None
         if any(t in categories for t in ligne["tags"]):
             trouve = "catégorie exacte"
-        elif any(m in c and not any(x in c for x in EXCLUS) for m in ligne["mots"] for c in categories):
+        elif (ligne["famille"] is None or ligne["famille"] in categories) and any(
+                m in c and not any(x in c for x in EXCLUS) for m in ligne["mots"] for c in categories):
             trouve = "mot-clé dans les catégories"
         if not trouve:
             continue
@@ -125,8 +142,8 @@ def trouver_ligne(categories, labels=()):
             # Produit reconnu mais pas de chiffre publié : on continue vers une ligne plus générale.
             sans_chiffre = sans_chiffre or ligne["produit"]
             continue
-        if est_bio and ligne["produit"] in FAMILLE_LAITIERE:
-            return BIO_LAITIER, "produit laitier bio"
+        if est_bio and ligne["produit"] in FAMILLE_BIO:
+            return BIO_LAITIER, "lait ou beurre bio"
         return ligne, trouve
 
     if sans_chiffre:

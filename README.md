@@ -11,3 +11,5 @@ Les seuils A à E sont un choix de ce prototype, pas une norme officielle.
 - `remunera_score.py` : même logique en Python, sans dépendance (`python3 remunera_score.py <EAN>`).
 
 Données produits : [Open Food Facts](https://world.openfoodfacts.org), licence ODbL.
+
+Tests : `python3 -m unittest discover tests` (cas tirés de vrais produits Open Food Facts).
