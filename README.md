@@ -11,4 +11,7 @@ des produits alimentaires, rapport 2026), pas le chiffre réel d'une marque ou d
 
 Données produits : [Open Food Facts](https://world.openfoodfacts.org) ; prix : [Open Prices](https://prices.openfoodfacts.org). Licence ODbL.
 
+Prix par catégorie (estimation instantanée, sans réseau) : table intégrée à `index.html`,
+à régénérer de temps en temps avec `python3 outils/prix_categories.py` (Open Prices, médianes France sur 18 mois).
+
 Tests : `python3 -m unittest discover tests` (cas tirés de vrais produits Open Food Facts).

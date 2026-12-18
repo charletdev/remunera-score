@@ -44,7 +44,9 @@ header small{color:var(--mute);font-size:13px}
 #sheet.full{max-height:92vh;overflow-y:auto;cursor:auto}
 #sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 #sheet #result{margin:0;padding:0;background:none}
-#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#fiab):not(#ref):not(#nocover){display:none}
+#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#priceRow):not(#ref):not(#nocover){display:none}
+#sheet:not(.full) #plabel{display:none}
+#sheet:not(.full) #pct{font-size:14px}
 #sheet:not(.full) .thumbs img{width:48px;height:48px}
 #sheet:not(.full) .thumbs figcaption{display:none}
 #sheet:not(.full) #pname{font-size:16px}
@@ -96,6 +98,15 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .pbtn{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .pbtn small{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
 .pbtn.on{border:2px solid var(--green)}
+.price{flex-direction:column;align-items:stretch;gap:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
+.chips button.sel{background:var(--green);border-color:var(--green);color:#fff}
+.chips button small{font-weight:400;font-size:11px;margin-left:4px;opacity:.8}
+.chips button.autre{font-weight:400;color:var(--mute)}
+.wait{display:inline-block;width:140px;height:40px;border-radius:10px;background:linear-gradient(90deg,var(--line),var(--mist),var(--line));background-size:200% 100%;animation:shimmer 1s linear infinite;vertical-align:middle}
+@keyframes shimmer{to{background-position:-200% 0}}
 #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;max-width:320px}
 #pad[hidden]{display:none}
 #pad button{min-height:52px;font-size:22px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -158,7 +169,7 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
     <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
   <div class="lab" id="labNote" hidden></div>
-  <div class="price" id="priceRow" hidden><span class="plabel">Prix payé</span><button type="button" class="pbtn" id="priceBtn" aria-label="Modifier le prix payé"></button></div>
+  <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix ?</span><div class="chips" id="chips" role="group" aria-label="Choisir le prix payé"></div></div>
   <div id="pad" hidden><p id="padHelp">Tape les chiffres du prix, sans virgule : 2, 4, 9 = 2,49 €</p><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Effacer">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok">OK</button></div>
   <div id="psrc"></div>
   <div class="meta" id="ref"></div>
@@ -233,6 +244,9 @@ const BAREME = [
 ];
 const EXCLUS=["peanut", "nut-butter", "legume", "cocoa", "shea", "plant-based", "non-dairy", "dairy-substitute", "soy", "almond", "oat-", "rice-milk", "coconut", "vegan", "vegetarian", "substitute", "analogue", "broth", "stock", "flavour", "flavor", "crisps", "chips", "sauce", "soup", "meals", "pizza", "sandwich", "biscuit", "cake", "candies", "chocolate", "lettuce", "tomato"];
 const HORS=["broth", "stock", "sauce", "condiment", "meals", "snack", "canned", "soup", "pizza", "sandwich", "biscuit", "confection", "dehydrated", "baby-food", "compote", "fruit-yogurt", "yogurt-with-fruit", "flavoured-yogurt", "yogurt-drink", "fermented-milk-drink", "with-fruits", "raw-cured", "dry-cured", "dried-ham", "sausage", "merguez", "salami", "rillette", "-pate", "terrine", "meat-ball", "nugget", "breaded", "poultry-ham", "cooked-chicken", "cooked-poultr", "roasted", "-rotis", "roast-slices", "smoked-trout", "fresh-pasta", "gnocchi", "prepared-vegetables"];
+// PRIX_CATEGORIES (généré par outils/prix_categories.py le 2026-12-18 à partir d'Open Prices, ne pas modifier à la main)
+const PRIX_CATEGORIES={"en:butters":{"g":0.01118,"unite":2.6,"n":241},"en:goat-cheeses":{"g":0.017643,"unite":2.75,"n":283},"en:camemberts":{"g":0.012501,"unite":2.86,"n":151},"en:plain-yogurts":{"g":0.00278,"unite":1.77,"n":260},"en:semi-skimmed-milks":{"g":0.009367,"ml":0.00167,"unite":2.91,"n":252},"en:white-hams":{"g":0.019804,"unite":2.935,"n":270},"en:pork-roasts":{"g":0.017313,"unite":3.17,"n":25},"en:pork":{"g":0.011,"unite":2.31,"n":254},"en:veal-meat":{"g":0.014864,"unite":3.9,"n":35},"en:lamb-meat":{"g":0.015107,"unite":20.45,"n":12},"en:beef":{"g":0.019682,"unite":7.7,"n":287},"en:whole-chickens":{"g":0.005869,"unite":8.49,"n":20},"en:chicken-breasts":{"g":0.01465,"unite":4.19,"n":38},"en:chicken-thighs":{"g":0.0107,"unite":5.0,"n":21},"en:baguettes":{"g":0.00436,"unite":1.09,"n":162},"en:dry-pastas":{"g":0.00314,"unite":1.64,"n":278},"en:mussels":{"g":0.012552,"unite":3.9,"n":49},"en:smoked-salmons":{"g":0.049583,"unite":5.7,"n":173},"en:trouts":{"g":0.044167,"unite":5.275,"n":92},"en:pollock-fillets":{"g":0.009421,"unite":6.035,"n":50},"en:potatoes":{"g":0.003577,"unite":2.805,"n":248},"en:fresh-fruits":{"g":0.00898,"unite":3.29,"n":125},"en:fresh-vegetables":{"g":0.00796,"unite":2.26,"n":191},"en:dairies":{"g":0.008736,"ml":0.003044,"unite":2.3,"n":249},"en:salted-butters":{"g":0.012425,"unite":3.735,"n":10},"en:unsalted-butters":{"g":0.0118,"unite":2.79,"n":192},"en:half-salted-butter":{"g":0.0118,"unite":2.78,"n":296},"en:whole-milks":{"g":0.0103,"ml":0.00198,"unite":2.36,"n":180},"en:skimmed-milks":{"g":0.00985,"ml":0.00153,"unite":2.98,"n":152},"en:milks":{"g":0.006827,"ml":0.0016,"unite":1.98,"n":135},"en:creams":{"g":0.005765,"ml":0.00638,"unite":2.105,"n":254},"en:cheeses":{"g":0.01356,"unite":2.63,"n":218},"en:yogurts":{"g":0.004729,"ml":0.01024,"unite":2.08,"n":184},"en:hams":{"g":0.018542,"unite":3.11,"n":247},"en:fresh-ground-steaks":{"g":0.02305,"unite":5.885,"n":100},"en:beef-steaks":{"g":0.018852,"unite":8.55,"n":297},"en:pastas":{"g":0.0045,"unite":1.915,"n":266},"en:breads":{"g":0.00728,"unite":2.09,"n":218},"en:apples":{"g":0.003512,"unite":1.99,"n":113},"en:bananas":{"unite":1.99,"n":113},"en:tomatoes":{"g":0.005,"unite":1.995,"n":210},"en:carrots":{"g":0.004625,"unite":1.69,"n":258},"en:smoked-fishes":{"g":0.041444,"unite":5.28,"n":252}};
+// FIN_PRIX_CATEGORIES
 const BIO={p:"Panier bio lait + beurre",part:.411};
 const FAMILLE_BIO=new Set(["Beurre plaquette 250 g", "Lait UHT demi-écrémé"]);
 const BIO_LABELS=["en:organic","fr:ab-agriculture-biologique","en:eu-organic"];
@@ -285,17 +299,23 @@ async function lookup(code,photo){
     if(d.status!==1){cur={code,p:null,photo,res:{part:null,motif:"absent",how:"Produit absent d'Open Food Facts."}};render();return}
     const ancien=getHist().find(x=>x.code===code&&x.src==="toi");
     cur={code,p:d.product,photo,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
-    const c=cur;c.attente=c.res.part!=null&&!c.prix;
+    const c=cur;
+    if(c.res.part!=null&&!c.prix){
+      // Le chiffre affiché ne doit plus bouger une fois montré : on attend au plus 1,2 s les relevés
+      // de ce produit (ou on les a déjà en cache), sinon on prend l'estimation par catégorie,
+      // calculée sur place avec la table intégrée. Un relevé arrivé en retard est gardé pour la suite.
+      let x=prixEnCache(code);
+      if(!x){
+        c.attente=true;render();
+        const req=prixReleve(code).then(r=>{if(r)mettreEnCache(code,r);return r});
+        x=await Promise.race([req,new Promise(r=>setTimeout(()=>r(null),1200))]);
+        c.attente=false;
+        if(!x)req.then(r=>{if(r&&cur===c&&c.estime){c.releve=r;dessinerChips()}});
+      }
+      if(!x)x=estimationStatique(c.p,c.res);
+      if(x){c.prix=c.base=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime;c.parKg=!!x.parKg}
+    }else c.base=c.prix;
     render();save();
-    busy=false; // le scan reprend tout de suite, la recherche de prix continue en arrière-plan
-    if(c.attente){
-      // 1. relevés de ce produit ; 2. sinon, prix au kilo de sa catégorie × son poids.
-      const [pr,est]=await Promise.all([prixReleve(code),estimationCategorie(c.p,c.res)]);
-      c.attente=false;
-      const x=pr||est;
-      if(x&&!c.prix){c.prix=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime}
-      if(cur===c){render();save()}
-    }
   }catch(e){
     const msg="Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.";
     if(scanOpen){cur={code,p:null,photo,res:{part:null,motif:"erreur",how:msg}};render()}else{showErr(msg);$("result").hidden=true}
@@ -317,32 +337,28 @@ async function prixReleve(code){
   }catch{return null}
 }
 
-// Prix estimé : médiane du prix au kilo (ou au litre) des produits de la même catégorie relevés
-// en France sur 18 mois, multipliée par le poids du produit. On essaie la catégorie la plus précise,
-// puis celle de la ligne du barème (sauf les paniers, trop larges).
-async function estimationCategorie(p,res){
+// Relevés de prix déjà obtenus, gardés 30 jours dans ce navigateur : le prochain scan est immédiat.
+function prixEnCache(code){try{const x=JSON.parse(localStorage.getItem("rs-prix")||"{}")[code];return x&&Date.now()-x.t<30*864e5?x:null}catch{return null}}
+function mettreEnCache(code,r){try{const m=JSON.parse(localStorage.getItem("rs-prix")||"{}");m[code]={...r,t:Date.now()};localStorage.setItem("rs-prix",JSON.stringify(m))}catch{}}
+
+// Estimation instantanée, sans réseau : prix au kilo (ou au litre) médian de la catégorie,
+// table PRIX_CATEGORIES intégrée à la page, × poids du produit. Catégorie la plus précise d'abord.
+// en:dairies est trop large (crème, fromages, lait…) pour donner un prix.
+function arrondiPrix(v){return Math.round(v*20)/20}
+function estimationStatique(p,res){
   const q=+p.product_quantity,u=String(p.product_quantity_unit||"g").toLowerCase();
-  if(!(q>0)||!["g","ml"].includes(u)||res.part==null)return null;
-  const tags=(p.categories_tags||[]).filter(t=>t.startsWith("en:")),cand=[];
-  if(tags.length)cand.push(tags[tags.length-1]);
-  const row=BAREME.find(x=>x.p===res.ref);
-  if(row&&!/^Panier|par défaut/.test(row.p)&&!cand.includes(row.tags[0]))cand.push(row.tags[0]);
-  const depuis=Date.now()-548*864e5;
-  for(const t of cand){
-    try{
-      const r=await fetch(`https://prices.openfoodfacts.org/api/v1/prices?product__categories_tags__contains=${encodeURIComponent(t)}&currency=EUR&order_by=-date&size=100`,{signal:AbortSignal.timeout(8000)});
-      if(!r.ok)continue;
-      const v=((await r.json()).items||[]).filter(x=>!x.price_per&&!x.price_is_discounted&&new Date(x.date)>depuis
-          &&x.product&&x.product.product_quantity>0&&String(x.product.product_quantity_unit||"g").toLowerCase()===u
-          &&x.location&&/france/i.test(x.location.osm_address_country||""))
-        .map(x=>x.price/x.product.product_quantity).sort((a,b)=>a-b);
-      if(v.length<5)continue;
-      const m=v[Math.floor(v.length/2)],i=(p.categories_tags||[]).indexOf(t),fr=(p.categories_tags_fr||[])[i];
-      const nom=fr&&!/^[a-z]{2}:/.test(fr)?fr:t.slice(3).replace(/-/g," ");
-      return{prix:Math.round(m*q*20)/20,n:v.length,estime:true,
-        src:`estimé : ${eur(m*1000)} ${u==="g"?"le kilo":"le litre"} en moyenne pour « ${nom} » (${v.length} relevés en France) × ${q} ${u}`};
-    }catch{}
+  const row=BAREME.find(x=>x.p===res.ref)||(res.ref===BIO.p?{tags:["en:butters","en:milks"]}:null);
+  const tags=[...new Set([...(p.categories_tags||[]).filter(t=>t.startsWith("en:")).reverse(),...(row?row.tags:[])])]
+    .filter(t=>t!=="en:dairies"&&PRIX_CATEGORIES[t]);
+  const nom=t=>{const i=(p.categories_tags||[]).indexOf(t),fr=(p.categories_tags_fr||[])[i];return fr&&!/^[a-z]{2}:/.test(fr)?fr:t.slice(3).replace(/-/g," ")};
+  if(q>0&&(u==="g"||u==="ml")){
+    const t=tags.find(t=>PRIX_CATEGORIES[t][u]);
+    if(t){const k=PRIX_CATEGORIES[t][u];return{prix:arrondiPrix(k*q),estime:true,src:`estimé : ${eur(k*1000)} ${u==="g"?"le kilo":"le litre"} en moyenne pour « ${nom(t)} » × ${q} ${u}`}}
   }
+  let t=tags.find(t=>PRIX_CATEGORIES[t].kg);
+  if(!(q>0)&&t)return{prix:Math.round(PRIX_CATEGORIES[t].kg*100)/100,estime:true,parKg:true,src:`estimé : prix moyen au kilo pour « ${nom(t)} »`};
+  t=tags.find(t=>PRIX_CATEGORIES[t].unite);
+  if(t)return{prix:arrondiPrix(PRIX_CATEGORIES[t].unite),estime:true,src:`estimé : prix habituel pour « ${nom(t)} »`};
   return null;
 }
 
@@ -387,6 +403,7 @@ function fiabilite(res,ori,label,prix){
   if(ori&&ori.fr===false&&!/importée/.test(res.ref)){n=0;origineDite=true;r.push("Origine "+ori.txt+" : les chiffres de l'Observatoire décrivent les filières françaises.")}
   else if(ori&&ori.fr===null)n=Math.min(n,1);
   if(label){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, la part réelle est sans doute plus haute que la moyenne.")}
+  if(prix.parKg)r.push("Poids du produit inconnu : le calcul est fait pour 1 kilo.");
   if(prix.estime)r.push("Prix estimé d'après des produits de la même catégorie, pas relevé pour ce produit : corrige-le si tu l'as sous les yeux.");
   else if(prix.src&&prix.src!=="toi"&&prix.n<3)r.push("Prix basé sur "+(prix.n===1?"un seul relevé":prix.n+" relevés")+" en magasin : le montant peut varier.");
   return{niveau:["faible","moyenne","bonne"][n],raisons:r,origineDite};
@@ -425,23 +442,27 @@ function render(){
   $("split").hidden=false;
   $("avg").hidden=false;$("priceRow").hidden=false;$("barfill").style.width=(res.part*100)+"%";$("ref").textContent="";
   const cts=Math.round(res.part*100);
-  if(cur.prix){
+  if(cur.attente){
+    // ≤ 1,2 s : on réserve la place du montant plutôt que d'afficher un chiffre qui va changer.
+    $("amount").textContent="";const s=document.createElement("span");s.className="wait";$("amount").appendChild(s);
+    $("pct").textContent="pour le producteur";$("legP").textContent=$("legR").textContent="";$("psrc").textContent="";
+  }else if(cur.prix){
     // Arrondi aux 10 centimes : une moyenne de filière ne permet pas plus de précision.
     const prod=Math.round(cur.prix*res.part*10)/10;
     $("amount").textContent="≈ "+eur(prod);
-    $("pct").textContent="pour le producteur, sur "+(cur.estime?"≈ "+eur(cur.prix)+" (prix estimé, ":eur(cur.prix)+" payés (")+cts+" %)";
+    $("pct").textContent=cur.parKg?"pour le producteur par kilo acheté à "+eur(cur.prix)+" ("+cts+" %)":"pour le producteur, sur "+eur(cur.prix)+(cur.estime?" (prix estimé)":"")+" · "+cts+" %";
     $("legP").textContent="≈ "+eur(prod);$("legR").textContent="≈ "+eur(Math.max(0,cur.prix-prod));
-    $("psrc").textContent=cur.src==="toi"?"Prix saisi par toi.":"Prix "+(cur.estime?"":": ")+cur.src+". Touche le prix pour le corriger.";
-    $("more").textContent=cur.estime?"Prix estimé · touche pour corriger":"Touche pour le détail";$("more").className=cur.estime?"cta":"";
+    $("psrc").textContent=cur.src==="toi"?"Prix choisi par toi.":"Prix "+(cur.estime?"":": ")+cur.src+". Touche ton prix ci-dessus s'il est différent.";
+    $("more").textContent="Touche pour le détail";$("more").className="";
   }else{
     // Sans prix, un montant ne veut rien dire : on montre la part du prix.
     $("amount").textContent=cts+" % du prix";
     $("pct").textContent="va au producteur";
     $("legP").textContent=cts+" %";$("legR").textContent=(100-cts)+" %";
-    $("psrc").textContent=cur.attente?"Recherche d'un prix relevé en magasin…":"Aucun prix relevé pour ce produit : indique le prix payé pour voir le montant.";
-    $("more").textContent=cur.attente?"Recherche du prix…":"Touche pour ajouter le prix payé";$("more").className=cur.attente?"":"cta";
+    $("psrc").textContent="Aucun prix connu pour ce produit : touche ton prix ci-dessus pour voir le montant.";
+    $("more").textContent="Touche pour le détail";$("more").className="";
   }
-  majPrixBtn();
+  dessinerChips();
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
   $("fiab").hidden=false;$("fiab").className="fiab f-"+f.niveau;$("fiab").querySelector("span").textContent="Fiabilité : "+f.niveau;
   $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : prix garanti au producteur. La part réelle est probablement plus élevée que cette moyenne.":"";
@@ -453,24 +474,44 @@ function render(){
   $("why").hidden=false;
   $("warn").textContent="Calcul : part moyenne du producteur dans la filière (Observatoire de la formation des prix et des marges, rapport 2026, catégorie « "+res.ref+" », "+cts+" %) × prix. Le montant réel pour cette marque peut être différent.";
 }
-// ---- Pavé de prix façon caisse : les chiffres entrent par la droite (2 → 0,02 · 24 → 0,24 · 249 → 2,49 €).
-// Pas de clavier système, pas de virgule, le montant se met à jour à chaque chiffre.
-let saisie=null;
-function majPrixBtn(){
-  const b=$("priceBtn");b.textContent="";b.classList.toggle("on",!$("pad").hidden);
-  if(saisie)b.textContent=eur(+saisie/100);
-  else if(cur&&cur.prix){b.textContent=eur(cur.prix);if(cur.estime){const s=document.createElement("small");s.textContent="estimé";b.appendChild(s)}}
-  else b.textContent=$("pad").hidden?"Saisir":"0,00 €";
+// ---- Choix du prix en un geste : des prix « de magasin » autour de l'estimation, un seul appui.
+// « Autre… » ouvre un pavé façon caisse (2, 4, 9 = 2,49 €) pour les cas restants.
+function prixRonds(base){
+  const s=new Set();
+  for(const f of [.6,.7,.8,.9,1.1,1.25,1.4,1.6,1.85]){
+    const v=base*f;s.add(v<1?Math.max(.05,Math.round(v*20)/20):Math.round((Math.floor(v*10)/10+.09)*100)/100);
+  }
+  return [...s];
 }
-function ouvrirPave(){$("pad").hidden=false;saisie="";majPrixBtn()}
-function fermerPave(){$("pad").hidden=true;saisie=null;majPrixBtn()}
-$("priceBtn").addEventListener("click",e=>{e.stopPropagation();if(!cur||cur.res.part==null)return;$("pad").hidden?ouvrirPave():fermerPave()});
+function dessinerChips(){
+  const box=$("chips");box.textContent="";
+  if(!cur||cur.res.part==null||cur.attente)return;
+  const base=cur.base||cur.prix,vals=new Set(base?prixRonds(base):[.99,1.49,1.99,2.49,2.99,3.99,4.99]);
+  if(base)vals.add(base);if(cur.prix)vals.add(cur.prix);if(cur.releve)vals.add(cur.releve.prix);
+  let sel=null;
+  for(const v of [...vals].sort((a,b)=>a-b)){
+    const b=document.createElement("button");b.type="button";b.textContent=eur(v)+(cur.parKg?"/kg":"");
+    const note=cur.releve&&v===cur.releve.prix?"relevé":v===base&&cur.estime?"estimé":"";
+    if(note){const s=document.createElement("small");s.textContent=note;b.appendChild(s)}
+    if(cur.prix&&Math.abs(v-cur.prix)<.001){b.classList.add("sel");sel=b}
+    b.addEventListener("click",e=>{e.stopPropagation();cur.prix=v;cur.src=cur.releve&&v===cur.releve.prix?cur.releve.src:"toi";cur.estime=false;cur.n=cur.releve?cur.releve.n:null;fermerPave();render();save()});
+    box.appendChild(b);
+  }
+  const o=document.createElement("button");o.type="button";o.className="autre";o.textContent=saisie!=null?"OK":"Autre…";
+  o.addEventListener("click",e=>{e.stopPropagation();if(saisie!=null){fermerPave();return}
+    if(scanOpen)$("sheet").classList.add("full");ouvrirPave()});
+  box.appendChild(o);
+  if(sel)requestAnimationFrame(()=>{box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2});
+}
+let saisie=null;
+function ouvrirPave(){$("pad").hidden=false;saisie="";dessinerChips()}
+function fermerPave(){$("pad").hidden=true;saisie=null;dessinerChips()}
 $("pad").addEventListener("click",e=>{
   e.stopPropagation();const k=e.target.closest("button")&&e.target.closest("button").dataset.k;if(!k||!cur)return;
   if(k==="ok"){fermerPave();return}
   if(k==="del")saisie=saisie.slice(0,-1);
   else if(saisie.length<5&&!(saisie===""&&k==="0"))saisie+=k;
-  if(saisie){cur.prix=+saisie/100;cur.src="toi";cur.estime=false;render();save()}else majPrixBtn();
+  if(saisie){cur.prix=+saisie/100;cur.src="toi";cur.estime=false;render();save()}
 });
 
 // ---- Écran « Produits couverts » (construit à partir du barème : une seule source de chiffres) ----
@@ -507,7 +548,7 @@ function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}
 function save(){
   if(!cur||!cur.p)return;
   const {code,p,res}=cur,h=getHist().filter(x=>x.code!==code);
-  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.prix||null,src:cur.src||null,at:Date.now()});
+  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.prix||null,src:cur.src||null,parKg:!!cur.parKg,at:Date.now()});
   try{localStorage.setItem("rs-hist",JSON.stringify(h.slice(0,20)))}catch{}
   drawHist();
 }
@@ -518,7 +559,7 @@ function drawHist(){
     const li=document.createElement("li"),t=document.createElement("div"),s=document.createElement("small"),m=document.createElement("b");
     t.textContent=x.name;
     if(x.part==null){s.textContent="pas d'estimation";m.textContent="–"}
-    else if(x.prix){s.textContent="sur "+eur(x.prix);m.textContent="≈ "+eur(Math.round(x.prix*x.part*10)/10)}
+    else if(x.prix){s.textContent="sur "+eur(x.prix)+(x.parKg?"/kg":"");m.textContent="≈ "+eur(Math.round(x.prix*x.part*10)/10)}
     else{s.textContent="du prix au producteur";m.textContent=Math.round(x.part*100)+" %"}
     t.appendChild(s);li.append(t,m);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
   }
@@ -626,7 +667,6 @@ function trouve(c,photo){
 $("sheet").addEventListener("click",e=>{
   if(!$("sheet").classList.contains("full")&&!e.target.closest("button,input,summary")){
     $("sheet").classList.add("full");
-    if(cur&&cur.res.part!=null&&!cur.attente&&(!cur.prix||cur.estime))ouvrirPave();
   }
 });
 // Glisser la fiche vers le bas : retour au scan.
