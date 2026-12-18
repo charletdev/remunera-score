@@ -28,18 +28,31 @@ main{max-width:560px;margin:0 auto;padding:16px}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:8px 0 14px}
 header h1{font-size:26px}
 header small{color:var(--mute);font-size:13px}
-#cam{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:4/3;margin-bottom:12px}
-#cam[hidden]{display:none}
-#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#ok{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--green);color:#fff;font-weight:700;font-size:18px;border-radius:999px;padding:10px 18px;white-space:nowrap}
-#ok[hidden]{display:none}
 #status{margin:10px 0 0;color:var(--mute);font-size:15px}
-#video{width:100%;height:100%;object-fit:cover;display:block}
-#aim{position:absolute;left:6%;right:6%;top:28%;bottom:28%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
-#aim[hidden]{display:none}
-#camMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:24px;font-size:15px}
-#camHint{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;text-align:center}
+/* Scanner plein écran, la fiche glisse par-dessus depuis le bas */
+#scanner{position:fixed;inset:0;z-index:20;background:#000;overflow:hidden}
+#scanner[hidden]{display:none}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#aim{position:absolute;left:8%;right:8%;top:22%;height:22%;border:3px solid rgba(255,255,255,.95);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none;transition:border-color .15s}
+#aim.lu{border-color:var(--green)}
+#closeScan{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;width:48px;height:48px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1}
+#camMsg{position:absolute;left:0;right:0;top:48%;text-align:center;color:#fff;padding:0 24px;font-size:15px}
+#camHint{position:absolute;left:12px;right:12px;top:47%;background:rgba(0,0,0,.72);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;text-align:center}
 #camHint[hidden]{display:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding:8px 16px calc(env(safe-area-inset-bottom) + 14px);max-height:42vh;overflow:hidden;transform:translateY(110%);transition:transform .25s ease,max-height .25s ease;cursor:pointer}
+#sheet.open{transform:none}
+#sheet.full{max-height:92vh;overflow-y:auto;cursor:auto}
+#sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+#sheet #result{margin:0;padding:0;background:none}
+#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#split):not(#fiab):not(#ref){display:none}
+#sheet:not(.full) .legend{display:none}
+#more.cta{color:var(--green);font-weight:600;font-size:15px}
+#sheet:not(.full) .big{font-size:34px}
+#sheetActions{display:none;gap:10px;margin-top:14px}
+#sheet.full #sheetActions{display:flex}
+#sheetActions button{flex:1}
+#more{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+#sheet.full #more{display:none}
 .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .row>*{flex:1 1 140px}
 .primary{background:var(--green);color:#fff}
@@ -48,7 +61,6 @@ form{display:flex;gap:10px;margin-top:10px}
 form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
 </style>
 <header><h1>Rémunéra-score</h1><small>Combien touche le producteur</small></header>
-<div id="cam" hidden><video id="video" playsinline muted></video><div id="aim" hidden></div><div id="ok" hidden></div><div id="camMsg"></div><div id="camHint" hidden>Recule à 20-25 cm : l’image doit être nette. Sinon, « Photo du code ».</div></div>
 <div class="row">
   <button class="primary" id="btnScan" type="button">Scanner un produit</button>
   <button class="ghost" id="btnPhoto" type="button">Photo du code</button>
@@ -60,6 +72,14 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 #result{margin-top:20px;border-radius:18px;padding:20px;background:var(--mist)}
 #result[hidden]{display:none}
 #pname{font-size:20px}
+.rhead{display:flex;gap:12px;align-items:center}
+.thumbs{display:flex;gap:6px;flex:none}
+.thumbs figure{margin:0;text-align:center}
+.thumbs figure[hidden]{display:none}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:var(--line);display:block}
+.thumbs figcaption{font-size:11px;color:var(--mute);margin-top:2px}
+#sheet.full .thumbs img,main .thumbs img{width:96px;height:96px}
+#sheet.full .rhead,main .rhead{flex-direction:column;align-items:flex-start}
 #pbrand{color:var(--mute);font-size:14px}
 .big{font-size:52px;margin-top:6px}
 .sub{font-size:16px;margin-top:2px}
@@ -79,7 +99,11 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 #why li{margin:4px 0}
 .avg{display:inline-block;margin-top:16px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .avg[hidden]{display:none}
-.bar{height:14px;background:light-dark(#d6e6dc,#1d3a2a);border-radius:7px;overflow:hidden;margin:8px 0 4px}
+.bar{height:14px;background:light-dark(#d5d9dd,#34403a);border-radius:7px;overflow:hidden;margin:10px 0 6px}
+.legend{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.legend span:last-child{text-align:right}
+.legend strong{display:block;color:var(--ink);font-size:15px}
+.legend .p strong{color:var(--green)}
 .bar i{display:block;height:100%;background:var(--green)}
 .meta{font-size:14px;color:var(--mute);margin:10px 0 0}
 .warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
@@ -88,11 +112,12 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 <p id="status" aria-live="polite"></p>
 <p id="err" role="alert"></p>
 <section id="result" hidden aria-live="polite">
-  <h2 id="pname"></h2><div id="pbrand"></div>
+  <div class="rhead"><div class="thumbs"><figure id="figScan" hidden><img id="imgScan" alt="Image capturée au scan"><figcaption>Scanné</figcaption></figure><figure id="figOff" hidden><img id="imgOff" alt="Photo du produit"><figcaption>Fiche</figcaption></figure></div><div><h2 id="pname"></h2><div id="pbrand"></div></div></div>
   <div class="avg" id="avg" hidden>Moyenne de la filière, pas cette marque</div>
   <div class="big" id="amount"></div>
   <div class="sub" id="pct"></div>
-  <div class="bar"><i id="barfill"></i></div>
+  <div class="split" id="split"><div class="bar"><i id="barfill"></i></div>
+    <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
   <div class="lab" id="labNote" hidden></div>
   <div class="price" id="priceRow" hidden><label for="price">Prix payé</label><input id="price" inputmode="decimal" placeholder="0,00" autocomplete="off"> €</div>
@@ -115,6 +140,15 @@ footer a{color:inherit}
 <section id="hist" hidden><h2>Derniers scans</h2><ul id="histList"></ul></section>
 <footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Prix : <a href="https://prices.openfoodfacts.org">Open Prices</a> (relevés en magasin) ou ton prix.</footer>
 </main>
+<div id="scanner" hidden>
+  <video id="video" playsinline muted></video>
+  <div id="aim"></div>
+  <div id="camMsg"></div>
+  <div id="camHint" hidden>Vise le code-barres à 20-25 cm, bien éclairé.</div>
+  <button id="closeScan" type="button" aria-label="Fermer le scanner">×</button>
+  <div id="sheet" role="dialog" aria-label="Résultat du scan"><div class="grip"></div><div id="sheetBody"></div><div id="more">Touche pour le détail</div>
+    <div id="sheetActions"><button class="primary" id="nextScan" type="button">Scanner un autre produit</button></div></div>
+</div>
 
 <script id="logic">
 // ---- Barème OFPM 2026 (même logique que remunera_score.py) ----
@@ -185,40 +219,45 @@ function pctFr(x){return (x*100).toLocaleString("fr-FR",{maximumFractionDigits:0
 
 function eur(x){return x.toLocaleString("fr-FR",{style:"currency",currency:"EUR"})}
 function parsePrix(t){const v=parseFloat(String(t).replace(/\s/g,"").replace(",","."));return v>0&&v<1000?v:null}
-let cur=null; // {code,p,res,prix,src}
+let cur=null; // {code,p,res,prix,src,photo}
+let scanOpen=false;
 
-async function lookup(code){
+async function lookup(code,photo){
   code=String(code).replace(/\D/g,"");
   if(!code){showErr("Tape les chiffres sous le code-barres.");return}
   if(!eanValide(code)){showErr("Code-barres incomplet ou mal recopié : vérifie les chiffres (8, 12 ou 13).");return}
   showErr("");busy=true;cur=null;
+  montrerImages(photo,null);
   $("result").hidden=false;$("avg").hidden=true;$("priceRow").hidden=true;
   $("pname").textContent="Recherche…";$("pbrand").textContent=code;
-  for(const id of ["amount","pct","psrc","ref","warn"])$(id).textContent="";$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;$("barfill").style.width="0";
+  for(const id of ["amount","pct","psrc","ref","warn","more","legP","legR"])$(id).textContent="";$("split").hidden=true;$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;$("barfill").style.width="0";
   try{
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,image_front_small_url,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
     if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
     const d=await r.json();
-    if(d.status!==1){cur={code,p:null,res:{part:null,how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."}};render();return}
+    if(d.status!==1){cur={code,p:null,photo,res:{part:null,how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."}};render();return}
     const ancien=getHist().find(x=>x.code===code&&x.src==="toi");
-    cur={code,p:d.product,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
-    render();
-    if(cur.res.part!=null&&!cur.prix){
-      $("psrc").textContent="Recherche d'un prix relevé en magasin…";
-      const c=cur,pr=await prixReleve(code);
-      if(cur!==c)return;
-      if(pr){c.prix=pr.prix;c.src=pr.src;c.n=pr.n}
-      render();
+    cur={code,p:d.product,photo,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
+    const c=cur;c.attente=c.res.part!=null&&!c.prix;
+    render();save();
+    busy=false; // le scan reprend tout de suite, la recherche de prix continue en arrière-plan
+    if(c.attente){
+      const pr=await prixReleve(code);
+      c.attente=false;
+      if(pr&&!c.prix){c.prix=pr.prix;c.src=pr.src;c.n=pr.n}
+      if(cur===c){render();save()}
     }
-    save();
-  }catch(e){showErr("Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.");$("result").hidden=true}
+  }catch(e){
+    const msg="Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.";
+    if(scanOpen){cur={code,p:null,photo,res:{part:null,how:msg}};render()}else{showErr(msg);$("result").hidden=true}
+  }
   finally{busy=false}
 }
 
 // Prix médian des relevés Open Prices en France, en euros, hors promo, sur 12 mois.
 async function prixReleve(code){
   try{
-    const r=await fetch(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&currency=EUR&order_by=-date&size=50`);
+    const r=await fetch(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&currency=EUR&order_by=-date&size=50`,{signal:AbortSignal.timeout(8000)});
     if(!r.ok)return null;
     const items=(await r.json()).items||[],depuis=Date.now()-365*864e5;
     const v=items.filter(x=>!x.price_is_discounted&&!x.price_per&&new Date(x.date)>depuis&&(!x.location||!x.location.osm_address_country||/france/i.test(x.location.osm_address_country)))
@@ -274,27 +313,41 @@ function fiabilite(res,ori,label,prix){
   return{niveau:["faible","moyenne","bonne"][n],raisons:r,origineDite};
 }
 
+// L'image capturée au scan, à côté de la photo de la fiche : on voit tout de suite si c'est le bon produit.
+function montrerImages(photo,off){
+  $("figScan").hidden=!photo;if(photo)$("imgScan").src=photo;else $("imgScan").removeAttribute("src");
+  $("figOff").hidden=!off;if(off)$("imgOff").src=off;else $("imgOff").removeAttribute("src");
+}
 function render(){
   const {code,p,res}=cur;
-  $("result").hidden=false;if(!stream)$("btnScan").textContent=LIBELLE();
+  $("result").hidden=false;
+  montrerImages(cur.photo,p&&p.image_front_small_url);
   $("pname").textContent=(p&&p.product_name)||"Produit "+code;
   $("pbrand").textContent=[(p&&p.brands)||"",code].filter(Boolean).join(" · ");
   if(res.part==null){
     $("avg").hidden=$("priceRow").hidden=$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;
     $("amount").textContent="";$("pct").textContent="";$("psrc").textContent="";
-    $("barfill").style.width="0";$("ref").textContent=res.how;$("warn").textContent="";return;
+    $("split").hidden=true;$("more").textContent="";$("more").className="";
+    $("ref").textContent=res.how;$("warn").textContent="";return;
   }
+  $("split").hidden=false;
   $("avg").hidden=false;$("priceRow").hidden=false;$("barfill").style.width=(res.part*100)+"%";$("ref").textContent="";
   const cts=Math.round(res.part*100);
   if(cur.prix){
     // Arrondi aux 10 centimes : une moyenne de filière ne permet pas plus de précision.
-    $("amount").textContent="≈ "+eur(Math.round(cur.prix*res.part*10)/10);
-    $("pct").textContent="pour le producteur, sur "+eur(cur.prix)+" ("+cts+" %)";
+    const prod=Math.round(cur.prix*res.part*10)/10;
+    $("amount").textContent="≈ "+eur(prod);
+    $("pct").textContent="pour le producteur, sur "+eur(cur.prix)+" payés ("+cts+" %)";
+    $("legP").textContent="≈ "+eur(prod);$("legR").textContent="≈ "+eur(Math.max(0,cur.prix-prod));
     $("psrc").textContent=cur.src==="toi"?"Prix saisi par toi.":"Prix : "+cur.src+". Change-le si tu as payé autre chose.";
+    $("more").textContent="Touche pour le détail";$("more").className="";
   }else{
-    $("amount").textContent="≈ "+cts+" centimes";
-    $("pct").textContent="pour le producteur sur chaque euro payé";
-    $("psrc").textContent="Pas de prix relevé pour ce produit : indique ton prix pour avoir le montant.";
+    // Sans prix, un montant ne veut rien dire : on montre la part du prix.
+    $("amount").textContent=cts+" % du prix";
+    $("pct").textContent="va au producteur";
+    $("legP").textContent=cts+" %";$("legR").textContent=(100-cts)+" %";
+    $("psrc").textContent=cur.attente?"Recherche d'un prix relevé en magasin…":"Aucun prix relevé pour ce produit : indique le prix payé pour voir le montant.";
+    $("more").textContent=cur.attente?"Recherche du prix…":"Touche pour ajouter le prix payé";$("more").className=cur.attente?"":"cta";
   }
   if(document.activeElement!==$("price"))$("price").value=cur.prix?cur.prix.toFixed(2).replace(".",","):"";
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
@@ -332,7 +385,7 @@ function drawHist(){
     t.textContent=x.name;
     if(x.part==null){s.textContent="pas d'estimation";m.textContent="–"}
     else if(x.prix){s.textContent="sur "+eur(x.prix);m.textContent="≈ "+eur(Math.round(x.prix*x.part*10)/10)}
-    else{s.textContent="par euro payé";m.textContent="≈ "+Math.round(x.part*100)+" c"}
+    else{s.textContent="du prix au producteur";m.textContent=Math.round(x.part*100)+" %"}
     t.appendChild(s);li.append(t,m);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
   }
 }
@@ -380,71 +433,95 @@ async function ouvrirCamera(){
   }catch{}
   return s;
 }
-// La caméra n'est affichée que pendant le scan : pas de cadre noir le reste du temps.
-const LIBELLE=()=>$("result").hidden?"Scanner un produit":"Scanner un autre produit";
+// ---- Scanner plein écran ----
+// La caméra reste ouverte : un code lu fait glisser la fiche depuis le bas, on peut enchaîner.
+// Fiche ouverte en grand : la détection est en pause, pour ne pas changer de produit pendant la lecture.
 async function startScan(){
-  showErr("");
-  if(stream){stopScan();return}
-  $("ok").hidden=true;frame.remove();
-  $("cam").hidden=false;$("camMsg").textContent="Ouverture de la caméra…";$("btnScan").textContent="Arrêter";
-  $("cam").scrollIntoView({behavior:"smooth",block:"start"});
+  showErr("");scanOpen=true;
+  $("sheetBody").appendChild($("result"));$("result").hidden=true;
+  $("sheet").className="";$("scanner").hidden=false;document.body.style.overflow="hidden";
+  $("camMsg").textContent="Ouverture de la caméra…";
   try{
     getDetector().catch(()=>{}); // charge le décodeur pendant que la caméra s'ouvre
     stream=await ouvrirCamera();
-  }catch(e){stream=null;stopScan();showErr("Caméra indisponible. Autorise l'accès dans Safari (aA › Réglages du site), ou utilise « Photo du code ».");return}
+  }catch(e){fermerScanner();showErr("Caméra indisponible. Autorise l'accès dans Safari (aA › Réglages du site), ou utilise « Photo du code ».");return}
   const v=$("video");v.srcObject=stream;await v.play().catch(()=>{});
-  $("camMsg").textContent="";$("aim").hidden=false;
-  hintTimer=setTimeout(()=>{if(stream)$("camHint").hidden=false},6000);
+  $("camMsg").textContent="";
+  hintTimer=setTimeout(()=>{if(stream&&!$("sheet").classList.contains("open"))$("camHint").hidden=false},6000);
   scanImage();
 }
-// Décode la partie visible de la vidéo en pleine définition (pas réduite à la taille de l'écran).
+// Zone de la vidéo (en pixels de la caméra, pleine définition) qui correspond au cadre de visée, avec une marge.
+function zoneVisee(v){
+  const W=v.videoWidth,H=v.videoHeight,cw=v.clientWidth,ch=v.clientHeight,s=Math.max(cw/W,ch/H);
+  const ox=(W*s-cw)/2,oy=(H*s-ch)/2,a=$("aim").getBoundingClientRect(),c=v.getBoundingClientRect();
+  const m=a.height*.6;
+  let x=(a.left-c.left+ox)/s,y=(a.top-m-c.top+oy)/s,w=a.width/s,hh=(a.height+2*m)/s;
+  x=Math.max(0,x);y=Math.max(0,y);w=Math.min(W-x,w);hh=Math.min(H-y,hh);
+  return{x,y,w,h:hh};
+}
 async function scanImage(){
   if(!stream)return;
-  const v=$("video"),W=v.videoWidth,H=v.videoHeight;
-  if(W&&H){
-    const r=v.clientWidth/v.clientHeight;let sw=W,sh=Math.round(W/r);
-    if(sh>H){sh=H;sw=Math.round(H*r)}
-    frame.width=sw;frame.height=sh;fctx.drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,sw,sh);
+  const v=$("video");
+  if(v.videoWidth&&!busy&&!$("sheet").classList.contains("full")){
+    const z=zoneVisee(v);
+    frame.width=Math.round(z.w);frame.height=Math.round(z.h);fctx.drawImage(v,z.x,z.y,z.w,z.h,0,0,frame.width,frame.height);
     try{
       const c=await lire(frame);
-      if(c&&stream&&!busy){trouve(c);return}
-    }catch(e){if(!detector){stopScan();showErr("Le décodeur n'a pas pu se charger. Utilise « Photo du code » ou tape le code.");return}}
+      if(c&&stream&&!busy&&!(cur&&cur.code===c&&$("sheet").classList.contains("open")))trouve(c,vignette(frame));
+    }catch(e){if(!detector){fermerScanner();showErr("Le décodeur n'a pas pu se charger. Utilise « Photo du code » ou tape le code.");return}}
   }
-  loop=setTimeout(scanImage,60);
+  loop=setTimeout(scanImage,80);
 }
-// Code lu : on fige l'image avec « ✓ Code lu », puis on replie la caméra et on montre la fiche.
-function trouve(c){
+function vignette(src){
+  const t=document.createElement("canvas"),k=Math.min(1,480/src.width);
+  t.width=Math.round(src.width*k);t.height=Math.round(src.height*k);
+  t.getContext("2d").drawImage(src,0,0,t.width,t.height);
+  return t.toDataURL("image/jpeg",.8);
+}
+function trouve(c,photo){
   navigator.vibrate&&navigator.vibrate(60);
-  $("cam").insertBefore(frame,$("aim"));$("aim").hidden=true;$("camHint").hidden=true;
-  $("ok").textContent="✓ Code lu";$("ok").hidden=false;
-  coupeCamera();
-  setTimeout(()=>{stopScan();lookup(c)},650);
+  $("aim").classList.add("lu");setTimeout(()=>$("aim").classList.remove("lu"),500);
+  $("camHint").hidden=true;
+  $("sheet").className="open";$("sheet").scrollTop=0;
+  lookup(c,photo);
 }
-function coupeCamera(){
+$("sheet").addEventListener("click",e=>{
+  if(!$("sheet").classList.contains("full")&&!e.target.closest("button,input,summary")){
+    $("sheet").classList.add("full");
+    if(cur&&cur.res.part!=null&&!cur.prix&&!cur.attente)$("price").focus();
+  }
+});
+// Glisser la fiche vers le bas : retour au scan.
+let y0=null;
+$("sheet").addEventListener("touchstart",e=>{y0=$("sheet").scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$("sheet").addEventListener("touchend",e=>{if(y0!=null&&e.changedTouches[0].clientY-y0>70)reprendreScan();y0=null},{passive:true});
+function reprendreScan(){$("sheet").className="";cur=null}
+$("nextScan").addEventListener("click",e=>{e.stopPropagation();reprendreScan()});
+$("closeScan").addEventListener("click",fermerScanner);
+function fermerScanner(){
   clearTimeout(loop);clearTimeout(hintTimer);
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  $("video").srcObject=null;
-}
-function stopScan(){
-  coupeCamera();
-  $("cam").hidden=true;$("aim").hidden=true;$("ok").hidden=true;$("camHint").hidden=true;frame.remove();
-  $("camMsg").textContent="";$("btnScan").textContent=LIBELLE();
+  $("video").srcObject=null;scanOpen=false;
+  $("scanner").hidden=true;$("camHint").hidden=true;document.body.style.overflow="";
+  // la dernière fiche reste visible sur la page d'accueil
+  $("err").after($("result"));
+  if(cur){$("result").hidden=false;render();$("result").scrollIntoView({block:"start"})}else $("result").hidden=true;
 }
 
 // ---- Photo : l'appareil photo de l'iPhone fait la mise au point, même de près ----
 $("btnPhoto").addEventListener("click",()=>$("photo").click());
 $("photo").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  stopScan();showErr("");$("status").textContent="Lecture de la photo…";
+  showErr("");$("status").textContent="Lecture de la photo…";
   try{
-    const c=await lire(await createImageBitmap(f));
+    const bmp=await createImageBitmap(f),c=await lire(bmp);
     $("status").textContent="";
-    if(c)lookup(c);else showErr("Aucun code-barres lu sur la photo. Cadre le code en entier, à plat, sans reflet.");
+    if(c){await lookup(c,vignette(bmp));$("result").scrollIntoView({behavior:"smooth",block:"start"})}else showErr("Aucun code-barres lu sur la photo. Cadre le code en entier, à plat, sans reflet.");
   }catch{$("status").textContent="";showErr("Impossible de lire la photo. Tape le code à la main.")}
 });
 
 $("btnScan").addEventListener("click",startScan);
-$("manual").addEventListener("submit",e=>{e.preventDefault();lookup($("code").value)});
+$("manual").addEventListener("submit",async e=>{e.preventDefault();await lookup($("code").value);if(!$("result").hidden)$("result").scrollIntoView({behavior:"smooth",block:"start"})});
 drawHist();
 }
 </script>
