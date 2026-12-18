@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rémunéra-score">
+<meta name="theme-color" content="#0b0b10">
+<title>Rémunéra-score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eef4f0);--mute:light-dark(#5b5f66,#9fb0a6);--mist:light-dark(#eafaf2,#10251a);--green:#00a862;--line:light-dark(#e3e6e8,#1f3529)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;font-size:16px}
+button{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:8px 0 14px}
+header h1{font-size:26px}
+header small{color:var(--mute);font-size:13px}
+#cam{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:4/3}
+#reader{width:100%;height:100%}
+#reader video{width:100%!important;height:100%!important;object-fit:cover}
+#camMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:24px;font-size:15px}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.primary{background:var(--green);color:#fff}
+.ghost{background:var(--mist);color:var(--ink)}
+form{display:flex;gap:10px;margin-top:10px}
+form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+</style>
+<header><h1>Rémunéra-score</h1><small>Part du prix pour le producteur</small></header>
+<div id="cam"><div id="reader"></div><div id="camMsg">Appuie sur « Scanner » et vise le code-barres.</div></div>
+<div class="row">
+  <button class="primary" id="btnScan" type="button">Scanner</button>
+  <button class="ghost" id="btnPhoto" type="button">Photo du code</button>
+  <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+</div>
+<form id="manual"><input id="code" inputmode="numeric" pattern="[0-9]*" placeholder="Ou tape le code-barres" autocomplete="off"><button class="ghost" type="submit">OK</button></form>
+
+<style>
+#result{margin-top:20px;border-radius:18px;padding:20px;background:var(--mist)}
+#result[hidden]{display:none}
+.top{display:flex;gap:16px;align-items:center}
+.grade{flex:none;width:88px;height:88px;border-radius:20px;display:grid;place-items:center;font:700 54px/1 "Space Grotesk",sans-serif;color:#fff}
+.g-A{background:#00a862}.g-B{background:#7cc242}.g-C{background:#f2c200;color:#0b0b10}.g-D{background:#f28c28}.g-E{background:#e53935}.g-x{background:#8a9095}
+#pname{font-size:20px}
+#pbrand{color:var(--mute);font-size:14px}
+.big{font-size:44px;margin-top:16px}
+.bar{height:14px;background:light-dark(#d6e6dc,#1d3a2a);border-radius:7px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--green)}
+.meta{font-size:14px;color:var(--mute);margin:10px 0 0}
+.warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+#err{margin-top:16px;color:#e53935}
+</style>
+<p id="err" role="alert"></p>
+<section id="result" hidden aria-live="polite">
+  <div class="top"><div class="grade" id="grade"></div><div><h2 id="pname"></h2><div id="pbrand"></div></div></div>
+  <div class="big" id="pct"></div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="meta" id="ref"></div>
+  <p class="warn" id="warn"></p>
+</section>
+
+<style>
+#hist{margin-top:28px}
+#hist h2{font-size:18px;margin-bottom:8px}
+#hist ul{list-style:none;padding:0;margin:0}
+#hist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#hist .grade{width:36px;height:36px;border-radius:9px;font-size:20px}
+#hist small{display:block;color:var(--mute)}
+footer{font-size:13px;color:var(--mute);margin:28px 0 12px}
+footer a{color:inherit}
+</style>
+<section id="hist" hidden><h2>Derniers scans</h2><ul id="histList"></ul></section>
+<footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Seuils A à E : choix du prototype.</footer>
+</main>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script id="logic">
+// ---- Barème OFPM 2026 (même logique que remunera_score.py) ----
+const BAREME = [
+  {p:"Beurre plaquette 250 g",part:.626,tags:["en:butters"],mots:["butter"]},
+  {p:"Bûchette de chèvre",part:.581,tags:["en:goat-cheeses"],mots:["goat-cheese","goats-milk-cheese"]},
+  {p:"Emmental",part:.512,tags:["en:emmentals"],mots:["emmental"]},
+  {p:"Camembert",part:null,tags:["en:camemberts"],mots:["camembert"]},
+  {p:"Yaourt nature",part:.133,tags:["en:plain-yogurts"],mots:["plain-yogurt","plain-yoghurt","yogurt","yoghurt"]},
+  {p:"Lait UHT demi-écrémé",part:.489,tags:["en:semi-skimmed-milks"],mots:["semi-skimmed-milk"]},
+  {p:"Jambon cuit",part:.169,tags:["en:cooked-hams","en:white-hams","en:hams"],mots:["cooked-ham","white-ham"]},
+  {p:"Côte de porc",part:.421,tags:["en:pork-chops"],mots:["pork-chop"]},
+  {p:"Rôti de porc",part:null,tags:["en:pork-roasts"],mots:["pork-roast"]},
+  {p:"Longe de porc (viande de porc par défaut)",part:.493,tags:["en:pork"],mots:[]},
+  {p:"Steak haché 15 % MG",part:.602,tags:["en:ground-beef"],mots:["ground-beef","minced-beef","beef-burger","hache"]},
+  {p:"Panier viande de veau",part:.707,tags:["en:veal"],mots:["veal"]},
+  {p:"Viande ovine fraîche",part:.34,tags:["en:lamb-meat"],mots:["lamb","mutton"]},
+  {p:"Panier viande de bœuf",part:.634,tags:["en:beef"],mots:["beef"]},
+  {p:"Poulet entier Label Rouge",part:.466,tags:["en:whole-chickens"],mots:["whole-chicken"]},
+  {p:"Escalope / filet de poulet",part:.396,tags:["en:chicken-breasts"],mots:["chicken-breast","chicken-fillet","chicken-escalope"]},
+  {p:"Cuisse de poulet",part:.364,tags:["en:chicken-legs"],mots:["chicken-leg","chicken-thigh","drumstick"]},
+  {p:"Baguette",part:.06,tags:["en:baguettes"],mots:["baguette"]},
+  {p:"Pâtes sèches",part:.22,tags:["en:dry-pastas"],mots:["dry-pasta","pastas"]},
+  {p:"Moule de bouchot",part:.55,tags:["en:mussels"],mots:["mussel"]},
+  {p:"Saumon fumé (matière importée)",part:.41,tags:["en:smoked-salmons"],mots:["smoked-salmon"]},
+  {p:"Truite portion",part:.45,tags:["en:trouts"],mots:["trout"]},
+  {p:"Filet de lieu noir",part:null,tags:["en:pollock-fillets"],mots:["pollock","saithe","coley"]},
+  {p:"Pomme de terre",part:null,tags:["en:potatoes"],mots:["potato"]},
+  {p:"Panier de 9 fruits (prix expédition)",part:.5,tags:["en:fresh-fruits"],mots:["fresh-fruit"]},
+  {p:"Panier de 10 légumes (prix expédition)",part:.5,tags:["en:fresh-vegetables"],mots:["fresh-vegetable"]},
+  {p:"Panier 5 produits laitiers",part:.374,tags:["en:dairies"],mots:["dairies","cheeses","milks"]}
+];
+const EXCLUS=["peanut","nut-butter","cocoa","shea","plant-based","soy","almond","oat-","rice-milk","coconut","vegan","vegetarian","substitute","analogue","broth","stock","flavour","flavor","crisps","chips","sauce","soup","meals","pizza","sandwich","biscuit","cake","candies","chocolate"];
+const HORS=["broth","stock","sauce","condiment","meals","snack","canned","soup","pizza","sandwich","biscuit","confection","dehydrated","baby-food"];
+const BIO={p:"Panier bio lait + beurre",part:.411};
+const LAITIER=new Set(["Beurre plaquette 250 g","Emmental","Camembert","Yaourt nature","Lait UHT demi-écrémé","Panier 5 produits laitiers"]);
+const BIO_LABELS=["en:organic","fr:ab-agriculture-biologique","en:eu-organic"];
+
+function score(part){if(part==null)return"?";return part>=.6?"A":part>=.45?"B":part>=.3?"C":part>=.15?"D":"E"}
+
+function evaluer(cats,labels){
+  cats=(cats||[]).map(c=>c.toLowerCase());labels=(labels||[]).map(l=>l.toLowerCase());
+  if(cats.some(c=>HORS.some(h=>c.includes(h))))return{ref:null,part:null,score:"?",how:"Produit transformé hors des filières suivies par l'Observatoire."};
+  const bio=labels.some(l=>BIO_LABELS.includes(l));let sans=null;
+  for(const L of BAREME){
+    let how=null;
+    if(L.tags.some(t=>cats.includes(t)))how="catégorie exacte";
+    else if(L.mots.some(m=>cats.some(c=>c.includes(m)&&!EXCLUS.some(x=>c.includes(x)))))how="mot-clé dans les catégories";
+    if(!how)continue;
+    if(L.part==null){sans=sans||L.p;continue}
+    if(bio&&LAITIER.has(L.p))return{ref:BIO.p,part:BIO.part,score:score(BIO.part),how:"produit laitier bio"};
+    return{ref:L.p,part:L.part,score:score(L.part),how};
+  }
+  if(sans)return{ref:null,part:null,score:"?",how:`Reconnu (${sans}), mais l'Observatoire ne publie pas de chiffre pour ce produit.`};
+  return{ref:null,part:null,score:"?",how:"Catégorie hors des filières suivies par l'Observatoire."};
+}
+if(typeof module!=="undefined")module.exports={evaluer,score};
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const FORMATS=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]:undefined};
+let scanner=null,busy=false;
+
+function showErr(t){$("err").textContent=t||""}
+function pctFr(x){return (x*100).toLocaleString("fr-FR",{maximumFractionDigits:0})+" %"}
+
+async function lookup(code){
+  code=String(code).replace(/\D/g,"");
+  if(code.length<8){showErr("Code-barres incomplet.");return}
+  showErr("");busy=true;
+  $("result").hidden=false;$("grade").className="grade g-x";$("grade").textContent="…";
+  $("pname").textContent="Recherche…";$("pbrand").textContent=code;$("pct").textContent="";$("ref").textContent="";$("warn").textContent="";$("barfill").style.width="0";
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,categories_tags,labels_tags`);
+    if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
+    const d=await r.json();
+    if(d.status!==1){render(code,null,{ref:null,part:null,score:"?",how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."});return}
+    const p=d.product,res=evaluer(p.categories_tags,p.labels_tags);
+    render(code,p,res);save(code,p,res);
+  }catch(e){showErr("Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.");$("result").hidden=true}
+  finally{busy=false}
+}
+
+function render(code,p,res){
+  $("result").hidden=false;
+  $("grade").className="grade g-"+(res.score==="?"?"x":res.score);$("grade").textContent=res.score;
+  $("pname").textContent=(p&&p.product_name)||"Produit "+code;
+  $("pbrand").textContent=[(p&&p.brands)||"",code].filter(Boolean).join(" · ");
+  if(res.part!=null){
+    $("pct").textContent=pctFr(res.part)+" pour le producteur";
+    $("barfill").style.width=(res.part*100)+"%";
+    $("ref").textContent="Référence : "+res.ref+" ("+res.how+")";
+    $("warn").textContent="Estimation : moyenne de la filière (Observatoire des prix et des marges, 2026), pas le chiffre réel de cette marque.";
+  }else{
+    $("pct").textContent="";$("barfill").style.width="0";
+    $("ref").textContent=res.how;$("warn").textContent="";
+  }
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// ---- Historique (dans ce navigateur uniquement) ----
+function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}catch{return[]}}
+function save(code,p,res){
+  const h=getHist().filter(x=>x.code!==code);
+  h.unshift({code,name:p.product_name||code,score:res.score,part:res.part,at:Date.now()});
+  try{localStorage.setItem("rs-hist",JSON.stringify(h.slice(0,20)))}catch{}
+  drawHist();
+}
+function drawHist(){
+  const h=getHist();$("hist").hidden=!h.length;
+  const ul=$("histList");ul.textContent="";
+  for(const x of h){
+    const li=document.createElement("li"),g=document.createElement("div"),t=document.createElement("div"),s=document.createElement("small");
+    g.className="grade g-"+(x.score==="?"?"x":x.score);g.textContent=x.score;
+    t.textContent=x.name;s.textContent=x.part!=null?pctFr(x.part)+" producteur":"pas d'estimation";t.appendChild(s);
+    li.append(g,t);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
+  }
+}
+
+// ---- Caméra en direct ----
+async function startScan(){
+  showErr("");
+  if(!window.Html5Qrcode){showErr("Le lecteur de code-barres n'a pas pu se charger. Utilise « Photo du code » ou tape le code.");return}
+  if(scanner){await stopScan();return}
+  $("camMsg").textContent="";
+  scanner=new Html5Qrcode("reader",{formatsToSupport:FORMATS(),verbose:false});
+  try{
+    await scanner.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.floor(h*.45)})},
+      async txt=>{if(busy)return;navigator.vibrate&&navigator.vibrate(60);await stopScan();lookup(txt)},()=>{});
+    $("btnScan").textContent="Arrêter";
+  }catch(e){
+    scanner=null;$("camMsg").textContent="Caméra indisponible. Autorise l'accès dans Safari, ou utilise « Photo du code ».";
+  }
+}
+async function stopScan(){
+  if(scanner){try{await scanner.stop();scanner.clear()}catch{} scanner=null}
+  $("btnScan").textContent="Scanner";$("camMsg").textContent="Appuie sur « Scanner » et vise le code-barres.";
+}
+
+// ---- Photo (repli si la caméra en direct est refusée) ----
+$("btnPhoto").addEventListener("click",()=>$("photo").click());
+$("photo").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!window.Html5Qrcode){showErr("Le lecteur n'a pas pu se charger : tape le code à la main.");return}
+  await stopScan();
+  try{const s=new Html5Qrcode("reader",{formatsToSupport:FORMATS(),verbose:false});const txt=await s.scanFile(f,false);s.clear();lookup(txt)}
+  catch{showErr("Aucun code-barres lu sur la photo. Rapproche-toi, bien à plat, sans reflet.")}
+});
+
+$("btnScan").addEventListener("click",startScan);
+$("manual").addEventListener("submit",e=>{e.preventDefault();lookup($("code").value)});
+drawHist();
+}
+</script>
+</body>
+</html>
