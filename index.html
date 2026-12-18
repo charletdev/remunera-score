@@ -41,7 +41,7 @@ header small{color:var(--mute);font-size:13px}
 form{display:flex;gap:10px;margin-top:10px}
 form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
 </style>
-<header><h1>Rémunéra-score</h1><small>Part du prix pour le producteur</small></header>
+<header><h1>Rémunéra-score</h1><small>Combien touche le producteur</small></header>
 <div id="cam"><div id="reader"></div><div id="camMsg">Appuie sur « Scanner » et vise le code-barres.</div><div id="camHint" hidden>Recule le téléphone à 20-25 cm, code bien à plat et éclairé. Sinon : « Photo du code ».</div></div>
 <div class="row">
   <button class="primary" id="btnScan" type="button">Scanner</button>
@@ -53,12 +53,15 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 <style>
 #result{margin-top:20px;border-radius:18px;padding:20px;background:var(--mist)}
 #result[hidden]{display:none}
-.top{display:flex;gap:16px;align-items:center}
-.grade{flex:none;width:88px;height:88px;border-radius:20px;display:grid;place-items:center;font:700 54px/1 "Space Grotesk",sans-serif;color:#fff}
-.g-A{background:#00a862}.g-B{background:#7cc242}.g-C{background:#f2c200;color:#0b0b10}.g-D{background:#f28c28}.g-E{background:#e53935}.g-x{background:#8a9095}
 #pname{font-size:20px}
 #pbrand{color:var(--mute);font-size:14px}
-.big{font-size:44px;margin-top:6px}
+.big{font-size:52px;margin-top:6px}
+.sub{font-size:16px;margin-top:2px}
+.price{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.price label{font-weight:600}
+.price input{width:110px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);text-align:right}
+.price[hidden]{display:none}
+#psrc{font-size:13px;color:var(--mute);margin-top:4px}
 .avg{display:inline-block;margin-top:16px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .avg[hidden]{display:none}
 .bar{height:14px;background:light-dark(#d6e6dc,#1d3a2a);border-radius:7px;overflow:hidden;margin:8px 0 4px}
@@ -69,10 +72,13 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 </style>
 <p id="err" role="alert"></p>
 <section id="result" hidden aria-live="polite">
-  <div class="top"><div class="grade" id="grade"></div><div><h2 id="pname"></h2><div id="pbrand"></div></div></div>
+  <h2 id="pname"></h2><div id="pbrand"></div>
   <div class="avg" id="avg" hidden>Moyenne de la filière, pas cette marque</div>
-  <div class="big" id="pct"></div>
+  <div class="big" id="amount"></div>
+  <div class="sub" id="pct"></div>
   <div class="bar"><i id="barfill"></i></div>
+  <div class="price" id="priceRow" hidden><label for="price">Prix payé</label><input id="price" inputmode="decimal" placeholder="0,00" autocomplete="off"> €</div>
+  <div id="psrc"></div>
   <div class="meta" id="ref"></div>
   <p class="warn" id="warn"></p>
 </section>
@@ -82,13 +88,14 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 #hist h2{font-size:18px;margin-bottom:8px}
 #hist ul{list-style:none;padding:0;margin:0}
 #hist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-#hist .grade{width:36px;height:36px;border-radius:9px;font-size:20px}
+#hist li>div:first-child{flex:1}
+#hist b{font:700 18px/1 "Space Grotesk",sans-serif;white-space:nowrap}
 #hist small{display:block;color:var(--mute)}
 footer{font-size:13px;color:var(--mute);margin:28px 0 12px}
 footer a{color:inherit}
 </style>
 <section id="hist" hidden><h2>Derniers scans</h2><ul id="histList"></ul></section>
-<footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Seuils A à E : choix du prototype.</footer>
+<footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Prix : <a href="https://prices.openfoodfacts.org">Open Prices</a> (relevés en magasin) ou ton prix.</footer>
 </main>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -160,47 +167,89 @@ let scanner=null,busy=false;
 function showErr(t){$("err").textContent=t||""}
 function pctFr(x){return (x*100).toLocaleString("fr-FR",{maximumFractionDigits:0})+" %"}
 
+function eur(x){return x.toLocaleString("fr-FR",{style:"currency",currency:"EUR"})}
+function parsePrix(t){const v=parseFloat(String(t).replace(/\s/g,"").replace(",","."));return v>0&&v<1000?v:null}
+let cur=null; // {code,p,res,prix,src}
+
 async function lookup(code){
   code=String(code).replace(/\D/g,"");
   if(!code){showErr("Tape les chiffres sous le code-barres.");return}
   if(!eanValide(code)){showErr("Code-barres incomplet ou mal recopié : vérifie les chiffres (8, 12 ou 13).");return}
-  showErr("");busy=true;
-  $("result").hidden=false;$("grade").className="grade g-x";$("grade").textContent="…";
-  $("avg").hidden=true;$("pname").textContent="Recherche…";$("pbrand").textContent=code;$("pct").textContent="";$("ref").textContent="";$("warn").textContent="";$("barfill").style.width="0";
+  showErr("");busy=true;cur=null;
+  $("result").hidden=false;$("avg").hidden=true;$("priceRow").hidden=true;
+  $("pname").textContent="Recherche…";$("pbrand").textContent=code;
+  for(const id of ["amount","pct","psrc","ref","warn"])$(id).textContent="";$("barfill").style.width="0";
   try{
     const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,categories_tags,labels_tags`);
     if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
     const d=await r.json();
-    if(d.status!==1){render(code,null,{ref:null,part:null,score:"?",how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."});return}
-    const p=d.product,res=evaluer(p.categories_tags,p.labels_tags);
-    render(code,p,res);save(code,p,res);
+    if(d.status!==1){cur={code,p:null,res:{part:null,how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."}};render();return}
+    const ancien=getHist().find(x=>x.code===code&&x.src==="toi");
+    cur={code,p:d.product,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
+    render();
+    if(cur.res.part!=null&&!cur.prix){
+      $("psrc").textContent="Recherche d'un prix relevé en magasin…";
+      const c=cur,pr=await prixReleve(code);
+      if(cur!==c)return;
+      if(pr){c.prix=pr.prix;c.src=pr.src}
+      render();
+    }
+    save();
   }catch(e){showErr("Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.");$("result").hidden=true}
   finally{busy=false}
 }
 
-function render(code,p,res){
+// Prix médian des relevés Open Prices en France, en euros, hors promo, sur 12 mois.
+async function prixReleve(code){
+  try{
+    const r=await fetch(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&currency=EUR&order_by=-date&size=50`);
+    if(!r.ok)return null;
+    const items=(await r.json()).items||[],depuis=Date.now()-365*864e5;
+    const v=items.filter(x=>!x.price_is_discounted&&!x.price_per&&new Date(x.date)>depuis&&(!x.location||!x.location.osm_address_country||/france/i.test(x.location.osm_address_country)))
+      .map(x=>+x.price).filter(x=>x>0).sort((a,b)=>a-b);
+    if(!v.length)return null;
+    const m=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+    return{prix:Math.round(m*100)/100,src:v.length===1?"1 relevé en magasin (Open Prices)":`médiane de ${v.length} relevés en magasin sur 12 mois (Open Prices)`};
+  }catch{return null}
+}
+
+function render(){
+  const {code,p,res}=cur;
   $("result").hidden=false;
-  $("grade").className="grade g-"+(res.score==="?"?"x":res.score);$("grade").textContent=res.score;
   $("pname").textContent=(p&&p.product_name)||"Produit "+code;
   $("pbrand").textContent=[(p&&p.brands)||"",code].filter(Boolean).join(" · ");
-  if(res.part!=null){
-    $("avg").hidden=false;
-    $("pct").textContent="≈ "+pctFr(res.part)+" pour le producteur";
-    $("barfill").style.width=(res.part*100)+"%";
-    $("ref").textContent="Filière de référence : "+res.ref+" ("+res.how+")";
-    $("warn").textContent="Estimation : part moyenne du producteur dans toute la filière (Observatoire de la formation des prix et des marges, rapport 2026). Le chiffre réel de cette marque peut être différent.";
-  }else{
-    $("avg").hidden=true;$("pct").textContent="";$("barfill").style.width="0";
-    $("ref").textContent=res.how;$("warn").textContent="";
+  if(res.part==null){
+    $("avg").hidden=true;$("priceRow").hidden=true;$("amount").textContent="";$("pct").textContent="";$("psrc").textContent="";
+    $("barfill").style.width="0";$("ref").textContent=res.how;$("warn").textContent="";return;
   }
-  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+  $("avg").hidden=false;$("priceRow").hidden=false;$("barfill").style.width=(res.part*100)+"%";
+  const cts=Math.round(res.part*100);
+  if(cur.prix){
+    $("amount").textContent="≈ "+eur(cur.prix*res.part);
+    $("pct").textContent="pour le producteur, sur "+eur(cur.prix)+" ("+cts+" %)";
+    $("psrc").textContent=cur.src==="toi"?"Prix saisi par toi.":"Prix : "+cur.src+". Change-le si tu as payé autre chose.";
+  }else{
+    $("amount").textContent="≈ "+cts+" centimes";
+    $("pct").textContent="pour le producteur sur chaque euro payé";
+    $("psrc").textContent="Pas de prix relevé pour ce produit : indique ton prix pour avoir le montant.";
+  }
+  if(document.activeElement!==$("price"))$("price").value=cur.prix?cur.prix.toFixed(2).replace(".",","):"";
+  $("ref").textContent="Filière de référence : "+res.ref+" ("+res.how+")";
+  $("warn").textContent="Estimation : part moyenne du producteur dans toute la filière (Observatoire de la formation des prix et des marges, rapport 2026), appliquée au prix. Le montant réel pour cette marque peut être différent.";
 }
+$("price").addEventListener("input",()=>{
+  if(!cur||cur.res.part==null)return;
+  const v=parsePrix($("price").value);if(!v)return;
+  cur.prix=v;cur.src="toi";render();save();
+});
+$("price").addEventListener("change",()=>{if(cur&&!parsePrix($("price").value)){cur.prix=null;cur.src=null;render();save()}});
 
 // ---- Historique (dans ce navigateur uniquement) ----
 function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}catch{return[]}}
-function save(code,p,res){
-  const h=getHist().filter(x=>x.code!==code);
-  h.unshift({code,name:p.product_name||code,score:res.score,part:res.part,at:Date.now()});
+function save(){
+  if(!cur||!cur.p)return;
+  const {code,p,res}=cur,h=getHist().filter(x=>x.code!==code);
+  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.prix||null,src:cur.src||null,at:Date.now()});
   try{localStorage.setItem("rs-hist",JSON.stringify(h.slice(0,20)))}catch{}
   drawHist();
 }
@@ -208,19 +257,13 @@ function drawHist(){
   const h=getHist();$("hist").hidden=!h.length;
   const ul=$("histList");ul.textContent="";
   for(const x of h){
-    const li=document.createElement("li"),g=document.createElement("div"),t=document.createElement("div"),s=document.createElement("small");
-    g.className="grade g-"+(x.score==="?"?"x":x.score);g.textContent=x.score;
-    t.textContent=x.name;s.textContent=x.part!=null?"≈ "+pctFr(x.part)+" producteur (moyenne filière)":"pas d'estimation";t.appendChild(s);
-    li.append(g,t);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
+    const li=document.createElement("li"),t=document.createElement("div"),s=document.createElement("small"),m=document.createElement("b");
+    t.textContent=x.name;
+    if(x.part==null){s.textContent="pas d'estimation";m.textContent="–"}
+    else if(x.prix){s.textContent="sur "+eur(x.prix);m.textContent="≈ "+eur(x.prix*x.part)}
+    else{s.textContent="par euro payé";m.textContent="≈ "+Math.round(x.part*100)+" c"}
+    t.appendChild(s);li.append(t,m);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
   }
-}
-
-// Vérifie la clé de contrôle (EAN-8, UPC-A, EAN-13) : écarte les lectures partielles de la caméra.
-function eanValide(c){
-  if(![8,12,13].includes(c.length))return false;
-  const d=[...c].map(Number),cle=d.pop();
-  const s=d.reverse().reduce((t,x,i)=>t+x*(i%2?1:3),0);
-  return (10-s%10)%10===cle;
 }
 
 // ---- Caméra en direct ----
