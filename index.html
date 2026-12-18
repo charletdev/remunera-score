@@ -44,7 +44,7 @@ header small{color:var(--mute);font-size:13px}
 #sheet.full{max-height:92vh;overflow-y:auto;cursor:auto}
 #sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 #sheet #result{margin:0;padding:0;background:none}
-#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#fiab):not(#ref){display:none}
+#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#fiab):not(#ref):not(#nocover){display:none}
 #sheet:not(.full) .thumbs img{width:48px;height:48px}
 #sheet:not(.full) .thumbs figcaption{display:none}
 #sheet:not(.full) #pname{font-size:16px}
@@ -73,6 +73,7 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
   <button class="ghost" id="btnPhoto" type="button">Photo du code</button>
   <input id="photo" type="file" accept="image/*" capture="environment" hidden>
 </div>
+<p class="covers">Marche sur les produits peu transformés : lait, beurre, fromages, viande, poulet, pain, pâtes, poisson, fruits et légumes. <button class="linkbtn" id="btnCover2" type="button">Voir la liste</button></p>
 <form id="manual"><input id="code" inputmode="numeric" pattern="[0-9]*" placeholder="Ou tape le code-barres" autocomplete="off"><button class="ghost" type="submit">OK</button></form>
 
 <style>
@@ -115,6 +116,29 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .meta{font-size:14px;color:var(--mute);margin:10px 0 0}
 .warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
 #err{margin-top:16px;color:#e53935}
+.big.none{font-size:30px}
+#nocover[hidden]{display:none}
+#ncTitle{font-weight:600;margin:6px 0 0}
+#ncWhy{margin:6px 0 0;font-size:15px}
+#nocover .row{margin-top:12px}
+.btnlink{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:600;text-decoration:none}
+.btnlink[hidden]{display:none}
+#sheet:not(.full) #ncWhy,#sheet:not(.full) #ncCat{display:none}
+.covers{font-size:14px;color:var(--mute);margin:12px 0 0}
+.linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--green);font-weight:600;text-decoration:underline;font-size:14px}
+/* Écran « Produits couverts » */
+#cover{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#cover[hidden]{display:none}
+.cvIn{max-width:560px;margin:0 auto;padding:16px}
+.cvHead{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);padding:8px 0}
+.cvHead h2{font-size:24px}
+#closeCover{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--mist);color:var(--ink);font-size:24px}
+#cover h3{font-family:"Space Grotesk",system-ui,sans-serif;font-size:17px;margin:22px 0 6px}
+.cv{display:grid;grid-template-columns:1fr 90px 44px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cv .b{height:8px;border-radius:4px;background:light-dark(#d5d9dd,#34403a);overflow:hidden}
+.cv .b i{display:block;height:100%;background:var(--green)}
+.cv b{text-align:right;font-variant-numeric:tabular-nums}
+#cover .meta{margin-top:0}
 </style>
 <p id="status" aria-live="polite"></p>
 <p id="err" role="alert"></p>
@@ -130,6 +154,8 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
   <div class="price" id="priceRow" hidden><label for="price">Prix payé</label><input id="price" inputmode="decimal" placeholder="0,00" autocomplete="off"> €</div>
   <div id="psrc"></div>
   <div class="meta" id="ref"></div>
+  <div id="nocover" hidden><p id="ncTitle"></p><p id="ncWhy"></p><p class="meta" id="ncCat"></p>
+    <div class="row"><button class="ghost" id="btnCover" type="button">Voir les produits couverts</button><a class="ghost btnlink" id="ncAdd" target="_blank" rel="noopener" hidden>Ajouter sur Open Food Facts</a></div></div>
   <details id="why" hidden><summary>Pourquoi ce chiffre ?</summary><ul id="whyList"></ul><p class="warn" id="warn"></p></details>
 </section>
 
@@ -147,6 +173,13 @@ footer a{color:inherit}
 <section id="hist" hidden><h2>Derniers scans</h2><ul id="histList"></ul></section>
 <footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Prix : <a href="https://prices.openfoodfacts.org">Open Prices</a> (relevés en magasin) ou ton prix.</footer>
 </main>
+<div id="cover" hidden role="dialog" aria-label="Produits couverts"><div class="cvIn">
+  <div class="cvHead"><h2>Produits couverts</h2><button id="closeCover" type="button" aria-label="Fermer">×</button></div>
+  <p class="meta">Part du prix payé qui revient au producteur, en moyenne pour la filière (Observatoire de la formation des prix et des marges, rapport 2026).</p>
+  <div id="coverList"></div>
+  <h3>Suivis, mais sans chiffre publié</h3><p id="coverSans"></p>
+  <h3>Pas couverts</h3><p>Plats préparés, biscuits et gâteaux, confiseries, boissons, sauces, conserves, charcuterie (sauf le jambon cuit), yaourts aux fruits ou à boire, laits et yaourts végétaux… Trop d'ingrédients et d'étapes entrent dans leur prix : l'Observatoire ne calcule pas la part du producteur pour ces produits.</p>
+</div></div>
 <div id="scanner" hidden>
   <video id="video" playsinline muted></video>
   <div id="aim"></div>
@@ -200,7 +233,7 @@ function score(part){if(part==null)return"?";return part>=.6?"A":part>=.45?"B":p
 
 function evaluer(cats,labels){
   cats=(cats||[]).map(c=>c.toLowerCase().replace(/ /g,"-"));labels=(labels||[]).map(l=>l.toLowerCase());
-  if(cats.some(c=>HORS.some(h=>c.includes(h))))return{ref:null,part:null,score:"?",how:"Produit transformé hors des filières suivies par l'Observatoire."};
+  if(cats.some(c=>HORS.some(h=>c.includes(h))))return{ref:null,part:null,score:"?",motif:"transforme",how:"Produit transformé hors des filières suivies par l'Observatoire."};
   const bio=labels.some(l=>BIO_LABELS.includes(l));let sans=null;
   for(const L of BAREME){
     let how=null;
@@ -211,8 +244,8 @@ function evaluer(cats,labels){
     if(bio&&FAMILLE_BIO.has(L.p))return{ref:BIO.p,part:BIO.part,score:score(BIO.part),how:"lait ou beurre bio"};
     return{ref:L.p,part:L.part,score:score(L.part),how};
   }
-  if(sans)return{ref:null,part:null,score:"?",how:`Reconnu (${sans}), mais l'Observatoire ne publie pas de chiffre pour ce produit.`};
-  return{ref:null,part:null,score:"?",how:"Catégorie hors des filières suivies par l'Observatoire."};
+  if(sans)return{ref:null,part:null,score:"?",motif:"sanschiffre",sans,how:`Reconnu (${sans}), mais l'Observatoire ne publie pas de chiffre pour ce produit.`};
+  return{ref:null,part:null,score:"?",motif:"hors",how:"Catégorie hors des filières suivies par l'Observatoire."};
 }
 if(typeof module!=="undefined")module.exports={evaluer,score};
 </script>
@@ -239,10 +272,10 @@ async function lookup(code,photo){
   $("pname").textContent="Recherche…";$("pbrand").textContent=code;
   for(const id of ["amount","pct","psrc","ref","warn","more","legP","legR"])$(id).textContent="";$("split").hidden=true;$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;$("barfill").style.width="0";
   try{
-    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,brands,image_front_small_url,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?lc=fr&fields=product_name,brands,image_front_small_url,categories_tags_fr,categories_tags,labels_tags,origins_tags,emb_codes_tags`);
     if(!r.ok&&r.status!==404)throw new Error("HTTP "+r.status);
     const d=await r.json();
-    if(d.status!==1){cur={code,p:null,photo,res:{part:null,how:"Produit absent d'Open Food Facts. Tu peux l'y ajouter depuis leur appli."}};render();return}
+    if(d.status!==1){cur={code,p:null,photo,res:{part:null,motif:"absent",how:"Produit absent d'Open Food Facts."}};render();return}
     const ancien=getHist().find(x=>x.code===code&&x.src==="toi");
     cur={code,p:d.product,photo,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
     const c=cur;c.attente=c.res.part!=null&&!c.prix;
@@ -256,7 +289,7 @@ async function lookup(code,photo){
     }
   }catch(e){
     const msg="Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.";
-    if(scanOpen){cur={code,p:null,photo,res:{part:null,how:msg}};render()}else{showErr(msg);$("result").hidden=true}
+    if(scanOpen){cur={code,p:null,photo,res:{part:null,motif:"erreur",how:msg}};render()}else{showErr(msg);$("result").hidden=true}
   }
   finally{busy=false}
 }
@@ -333,10 +366,23 @@ function render(){
   $("pbrand").textContent=[(p&&p.brands)||"",code].filter(Boolean).join(" · ");
   if(res.part==null){
     $("avg").hidden=$("priceRow").hidden=$("fiab").hidden=$("labNote").hidden=$("why").hidden=true;
-    $("amount").textContent="";$("pct").textContent="";$("psrc").textContent="";
+    $("pct").textContent="";$("psrc").textContent="";$("ref").textContent="";$("warn").textContent="";
     $("split").hidden=true;$("more").textContent="";$("more").className="";
-    $("ref").textContent=res.how;$("warn").textContent="";return;
+    const M={
+      transforme:["C'est un produit transformé.","L'Observatoire calcule la part du producteur seulement pour des produits peu transformés : lait, viande, pain… Pour celui-ci, trop d'ingrédients et d'étapes entrent dans le prix."],
+      hors:["Pas encore couvert par l'appli.","Le barème utilisé (rapport 2026 de l'Observatoire) ne contient pas de chiffre pour ce type de produit."],
+      sanschiffre:["Suivi, mais sans chiffre publié ("+(res.sans||"")+").","L'Observatoire suit ce produit mais ne publie pas la part du producteur."],
+      absent:["Produit inconnu d'Open Food Facts.","Tu peux l'ajouter en une minute avec une photo : il sera reconnu au prochain scan, par toi et par les autres."],
+      erreur:["Connexion impossible.",res.how]}[res.motif||"hors"];
+    $("amount").textContent="Pas d'estimation";$("amount").classList.add("none");
+    $("nocover").hidden=false;$("ncTitle").textContent=M[0];$("ncWhy").textContent=M[1];
+    const cat=p&&(p.categories_tags_fr||[]).filter(x=>!/^[a-z]{2}:/.test(x)).pop();
+    $("ncCat").textContent=cat?"Reconnu comme : "+cat+".":"";
+    $("ncAdd").hidden=res.motif!=="absent";$("ncAdd").href="https://world.openfoodfacts.org/product/"+code;
+    $("btnCover").hidden=res.motif==="erreur";
+    return;
   }
+  $("amount").classList.remove("none");$("nocover").hidden=true;
   $("split").hidden=false;
   $("avg").hidden=false;$("priceRow").hidden=false;$("barfill").style.width=(res.part*100)+"%";$("ref").textContent="";
   const cts=Math.round(res.part*100);
@@ -374,6 +420,35 @@ $("price").addEventListener("input",()=>{
   cur.prix=v;cur.src="toi";render();save();
 });
 $("price").addEventListener("change",()=>{if(cur&&!parsePrix($("price").value)){cur.prix=null;cur.src=null;render();save()}});
+
+// ---- Écran « Produits couverts » (construit à partir du barème : une seule source de chiffres) ----
+const FILIERES=[
+  ["Lait et produits laitiers",[["Beurre plaquette 250 g","Beurre"],["Bûchette de chèvre","Fromage de chèvre"],["Emmental","Emmental"],["Lait UHT demi-écrémé","Lait demi-écrémé"],["Panier bio lait + beurre","Lait et beurre bio"],["Panier 5 produits laitiers","Autres produits laitiers (moyenne)"],["Yaourt nature","Yaourt nature"]]],
+  ["Viande",[["Panier viande de veau","Veau"],["Panier viande de bœuf","Bœuf"],["Steak haché 15 % MG","Steak haché"],["Longe de porc (viande de porc par défaut)","Porc (longe, filet…)"],["Côte de porc","Côte de porc"],["Viande ovine fraîche","Agneau"],["Jambon cuit","Jambon cuit"]]],
+  ["Volaille",[["Poulet entier Label Rouge","Poulet entier"],["Escalope / filet de poulet","Filet de poulet"],["Cuisse de poulet","Cuisse de poulet"]]],
+  ["Poisson et fruits de mer",[["Moule de bouchot","Moules"],["Truite portion","Truite fraîche"],["Saumon fumé (matière importée)","Saumon fumé"]]],
+  ["Fruits et légumes frais",[["Panier de 9 fruits (prix expédition)","Fruits frais"],["Panier de 10 légumes (prix expédition)","Légumes frais"]]],
+  ["Pain et pâtes",[["Pâtes sèches","Pâtes sèches"],["Baguette","Baguette"]]]];
+function partDe(nom){if(nom===BIO.p)return BIO.part;const l=BAREME.find(x=>x.p===nom);return l?l.part:null}
+function dessinerCouverts(){
+  const box=$("coverList");if(box.childElementCount)return;
+  for(const [titre,lignes] of FILIERES){
+    const h3=document.createElement("h3");h3.textContent=titre;box.appendChild(h3);
+    for(const [nom,libelle] of lignes.map(([n,l])=>[n,l]).sort((a,b)=>partDe(b[0])-partDe(a[0]))){
+      const v=partDe(nom);if(v==null)continue;
+      const d=document.createElement("div");d.className="cv";
+      const t=document.createElement("span");t.textContent=libelle;
+      const b=document.createElement("span");b.className="b";const i=document.createElement("i");i.style.width=(v*100)+"%";b.appendChild(i);
+      const n=document.createElement("b");n.textContent=Math.round(v*100)+" %";
+      d.append(t,b,n);box.appendChild(d);
+    }
+  }
+  $("coverSans").textContent=BAREME.filter(x=>x.part==null).map(x=>x.p).join(", ")+".";
+}
+function ouvrirCouverts(e){if(e)e.stopPropagation();dessinerCouverts();$("cover").hidden=false;$("cover").scrollTop=0}
+$("btnCover").addEventListener("click",ouvrirCouverts);
+$("btnCover2").addEventListener("click",ouvrirCouverts);
+$("closeCover").addEventListener("click",()=>{$("cover").hidden=true});
 
 // ---- Historique (dans ce navigateur uniquement) ----
 function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}catch{return[]}}
@@ -469,7 +544,7 @@ function zoneVisee(v){
 async function scanImage(){
   if(!stream)return;
   const v=$("video");
-  if(v.videoWidth&&!busy&&!$("sheet").classList.contains("full")){
+  if(v.videoWidth&&!busy&&!$("sheet").classList.contains("full")&&$("cover").hidden){
     const z=zoneVisee(v);
     frame.width=Math.round(z.w);frame.height=Math.round(z.h);fctx.drawImage(v,z.x,z.y,z.w,z.h,0,0,frame.width,frame.height);
     try{
