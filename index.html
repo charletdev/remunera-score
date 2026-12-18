@@ -44,7 +44,8 @@ header small{color:var(--mute);font-size:13px}
 #sheet.full{max-height:92vh;overflow-y:auto;cursor:auto}
 #sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 #sheet #result{margin:0;padding:0;background:none}
-#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#ref):not(#nocover){display:none}
+#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#labNote):not(#ref):not(#nocover){display:none}
+#sheet:not(.full) .lab span{display:none}
 #sheet:not(.full) #plabel{display:none}
 #sheet:not(.full) #pct{font-size:14px}
 #sheet:not(.full) .thumbs img{width:48px;height:48px}
@@ -122,7 +123,9 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .fiab i{width:12px;height:12px;border-radius:50%;flex:none}
 .f-bonne i{background:#00a862}.f-moyenne i{background:#f2a900}.f-faible i{background:#e53935}
 .fiab[hidden],.lab[hidden],#why[hidden]{display:none}
-.lab{margin-top:10px;font-size:14px;background:var(--bg);border-left:4px solid var(--green);border-radius:8px;padding:8px 10px}
+.lab{margin-top:10px;font-size:14px;background:var(--bg);border-left:4px solid var(--mute);border-radius:8px;padding:8px 10px}
+.lab b{display:block;font-size:15px}
+.lab.v-oui{border-left-color:var(--green)}.lab.v-garde{border-left-color:#2f7de1}.lab.v-alerte{border-left-color:#f28c28}
 #why{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 #why summary{cursor:pointer;font-weight:600;min-height:32px}
 #why ul{margin:6px 0 0;padding-left:18px;font-size:14px}
@@ -169,10 +172,10 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
   <div class="avg" id="avg" hidden>Moyenne de la filière, toutes marques</div>
   <div class="big" id="amount"></div>
   <div class="sub" id="pct"></div>
+  <div class="lab" id="labNote" hidden></div>
   <div class="split" id="split"><div class="bar"><i id="barfill"></i></div>
     <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
-  <div class="lab" id="labNote" hidden></div>
   <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix, pour voir la part qu'il représente</span>
     <div class="sl"><span>Euros</span><input type="range" id="rE" min="0" max="20" step="1" aria-label="Euros"><b id="vE"></b></div>
     <div class="sl"><span>Centimes</span><input type="range" id="rC" min="0" max="99" step="1" aria-label="Centimes"><b id="vC"></b></div></div>
@@ -313,6 +316,8 @@ async function lookup(code,photo){
     // Le montant vient du poids du produit (€ de matière agricole par kg × poids) : il est connu tout de
     // suite et ne dépend pas du prix. Le prix sert seulement à dire quelle part du prix payé ça représente.
     c.kgEff=kgEffectif(c.p,c.res);c.poids=poidsProduit(c.p);
+    c.payeur=payeurLait(c.p,c.res);
+    if(c.payeur&&c.kgEff!=null)c.kgEff=Math.round(c.kgEff*c.payeur.facteur*100)/100;
     c.montant=c.kgEff!=null&&c.poids?c.kgEff*c.poids.q/1000:null;
     if(c.res.part!=null&&!c.prix){
       const x=prixEnCache(code)||estimationStatique(c.p,c.res);
@@ -410,6 +415,28 @@ function origine(p){
   if(autres.length)return{fr:false,txt:autres.map(x=>PAYS[x]||x.slice(3).replace(/-/g," ")).join(", ")};
   return null;
 }
+// ---- Est-ce que mon choix change ce que touche l'éleveur ? (lait de vache, la filière la mieux documentée)
+// Prix du litre de lait payé à l'éleveur. Référence : moyenne 2025 tous acheteurs (OFPM 2026,
+// graphiques 114 et 136). Marques et labels : chiffres publiés, voir src.
+const LAIT_REF={conv:.51,bio:.54};
+const PAYEURS_LAIT=[
+  {nom:"C'est qui le patron ?!",type:"prix",lait:.54,laitBio:.59,
+   test:p=>/c.?est qui le patron/i.test(p.brands||""),
+   src:"C'est qui le patron ?!, note du 6 février 2025 (maintenu en 2026)"},
+  {nom:"FaireFrance",type:"prix",lait:.56,
+   test:p=>/faire ?france/i.test(p.brands||""),
+   src:"Points de Vente, 2025 : base 0,48 €/L + prime d'équité 0,08 €/L"},
+  {nom:"Max Havelaar (lait équitable français)",type:"plancher",lait:.488,plancher:.465,
+   test:p=>(p.labels_tags||[]).some(l=>/^en:max-havelaar/.test(l)),
+   src:"La France Agricole, bilan 2025 : prix de base minimum 465 €/1 000 L, 488 € en moyenne avec la prime"}];
+const LAITIER_VACHE=/^(Beurre plaquette|Emmental|Camembert|Yaourt nature|Lait UHT|Panier 5 produits laitiers)/;
+function payeurLait(p,res){
+  if(!p||!res.ref||!LAITIER_VACHE.test(res.ref))return null;
+  const x=PAYEURS_LAIT.find(x=>x.test(p));if(!x)return null;
+  const bio=/\(bio\)$/.test(res.ref),ref=bio?LAIT_REF.bio:LAIT_REF.conv,lait=bio&&x.laitBio?x.laitBio:x.lait;
+  return{...x,litre:lait,ref,facteur:x.type==="prix"?lait/ref:1};
+}
+
 // Labels qui garantissent un prix au producteur : la moyenne de la filière les sous-estime.
 const LABELS_REMU={"fr:agri-ethique-france":"Agri-Éthique France","fr:equitable-en-france":"Équitable en France","fr:bio-equitable-en-france":"Bio équitable en France","fr:biopartenaire":"Biopartenaire","fr:prix-juste-producteur":"Prix Juste Producteur","en:fair-for-life":"Fair for Life","en:max-havelaar-france":"Max Havelaar France","en:max-havelaar":"Max Havelaar","en:fairtrade-international":"Fairtrade","fr:bio-equitable":"Bio-équitable","en:fair-trade":"commerce équitable"};
 function labelRemu(p){
@@ -426,7 +453,8 @@ function fiabilite(res,ori,label,prix){
   let origineDite=false;
   if(ori&&ori.fr===false&&!/importée/.test(res.ref)){n=0;origineDite=true;r.push("Origine "+ori.txt+" : les chiffres de l'Observatoire décrivent les filières françaises.")}
   else if(ori&&ori.fr===null)n=Math.min(n,1);
-  if(label){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, le montant réel est sans doute plus haut que cette moyenne.")}
+  if(label&&!(prix.payeur&&prix.payeur.type==="prix")){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, le montant réel est sans doute plus haut que cette moyenne.")}
+  if(prix.payeur)r.push("Prix du lait payé à l'éleveur : "+prix.payeur.src+".");
   if(!prix.poids)r.push("Poids du produit inconnu dans Open Food Facts : le montant est donné au kilo.");
   if(res.kg==null&&prix.kgEff!=null)r.push("Pas de chiffre au kilo pour ce produit : estimation à partir de la part moyenne du panier laitier et du prix moyen de sa catégorie.");
   return{niveau:["faible","moyenne","bonne"][n],raisons:r,origineDite};
@@ -436,6 +464,23 @@ function fiabilite(res,ori,label,prix){
 function montrerImages(photo,off){
   $("figScan").hidden=!photo;if(photo)$("imgScan").src=photo;else $("imgScan").removeAttribute("src");
   $("figOff").hidden=!off;if(off)$("imgOff").src=off;else $("imgOff").removeAttribute("src");
+}
+// Une phrase qui répond à : « si je prends ce produit plutôt qu'un autre, l'éleveur gagne-t-il plus ? »
+function verdict(c,ori,label){
+  const P=c.payeur,pc=x=>Math.round((x-1)*100);
+  if(ori&&ori.fr===false&&!/importée/.test(c.res.ref))
+    return{cls:"alerte",titre:"Matière première importée ("+ori.txt+")",texte:"Ce montant va à un producteur étranger. Pour aider un éleveur français, choisis une origine France."};
+  if(P&&P.type==="prix")
+    return{cls:"oui",titre:"Ce produit paie mieux l'éleveur : +"+pc(P.facteur)+" %",
+      texte:P.nom+" paie le litre de lait "+eur(P.litre)+" à l'éleveur, contre "+eur(P.ref)+" en moyenne en 2025. Le montant ci-dessus en tient compte."};
+  if(P&&P.type==="plancher")
+    return{cls:"garde",titre:"Prix plancher garanti à l'éleveur",
+      texte:P.nom+" : au moins "+P.plancher.toLocaleString("fr-FR",{minimumFractionDigits:3})+" € le litre de lait. En 2025, "+eur(P.litre)+" en moyenne, comme le marché ("+eur(P.ref)+") : ça protège l'éleveur quand les prix baissent, sans le payer plus quand ils sont hauts."};
+  if(label)
+    return{cls:"oui",titre:"Label à prix garanti : « "+label+" »",texte:"L'éleveur est payé un prix garanti, sans doute plus que cette moyenne. Le label ne publie pas le montant."};
+  const avant=getHist().find(x=>x.ref===c.res.ref&&x.code!==c.code&&x.montant!=null&&!x.importe&&!x.mieux);
+  return{cls:"non",titre:"Comme les autres : payer plus cher n'y change rien",
+    texte:(avant?"Même chiffre au kilo que « "+avant.name+" », scanné avant. ":"")+"L'éleveur touche à peu près la même chose quelle que soit la marque. Ce qui l'aide : un label à prix garanti ou une origine France."};
 }
 function render(){
   const {code,p,res}=cur;
@@ -484,7 +529,10 @@ function render(){
   majCurseurs();
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
   $("fiab").hidden=false;$("fiab").className="fiab f-"+f.niveau;$("fiab").querySelector("span").textContent="Fiabilité : "+f.niveau;
-  $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : le producteur est payé un prix garanti, sans doute plus que cette moyenne.":"";
+  const v=verdict(cur,ori,label);
+  $("labNote").hidden=false;$("labNote").className="lab v-"+v.cls;$("labNote").textContent="";
+  const vb=document.createElement("b");vb.textContent=v.titre;const vs=document.createElement("span");vs.textContent=v.texte;
+  $("labNote").append(vb,vs);
   const ul=$("whyList");ul.textContent="";
   const lignes=[...f.raisons,
     ...(f.origineDite?[]:["Origine : "+(ori?ori.txt+(ori.fr===null?" (les chiffres décrivent les filières françaises)":""):"non renseignée")+"."]),
@@ -494,6 +542,7 @@ function render(){
   $("warn").textContent=(res.kg!=null
     ?"Calcul : coût de la matière première agricole pour « "+res.ref+" », "+eur(res.kg)+" par "+unite+" (Observatoire de la formation des prix et des marges, rapport 2026, "+res.src+", année "+res.an+")"
     :"Calcul : "+Math.round(res.part*100)+" % (part de la matière agricole dans le prix du panier de 5 produits laitiers, OFPM 2026) × prix moyen au kilo de la catégorie ("+(kg!=null?eur(kg)+" par "+unite:"inconnu")+")")
+    +(cur.payeur&&cur.payeur.facteur!==1?" × "+eur(cur.payeur.litre)+" / "+eur(cur.payeur.ref)+" (lait payé par "+cur.payeur.nom+" / moyenne)":"")
     +(cur.poids?" × "+textePoids(cur.poids):"")+". C'est ce que l'industrie paie pour la matière agricole contenue dans le produit, en moyenne : le même montant quelle que soit la marque.";
 }
 // ---- Prix en deux curseurs : euros et centimes. On glisse, le montant suit en direct.
@@ -554,7 +603,7 @@ function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}
 function save(){
   if(!cur||!cur.p)return;
   const {code,p,res}=cur,h=getHist().filter(x=>x.code!==code);
-  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.src==="toi"?cur.prix:null,src:cur.src==="toi"?"toi":null,montant:cur.montant,kg:cur.kgEff,poids:cur.poids,at:Date.now()});
+  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.src==="toi"?cur.prix:null,src:cur.src==="toi"?"toi":null,montant:cur.montant,kg:cur.kgEff,poids:cur.poids,ref:res.ref,mieux:!!(cur.payeur&&cur.payeur.facteur>1),importe:(()=>{const o=origine(p);return!!(o&&o.fr===false)})(),at:Date.now()});
   try{localStorage.setItem("rs-hist",JSON.stringify(h.slice(0,20)))}catch{}
   drawHist();
 }
@@ -565,7 +614,7 @@ function drawHist(){
     const li=document.createElement("li"),t=document.createElement("div"),s=document.createElement("small"),m=document.createElement("b");
     t.textContent=x.name;
     if(x.part==null){s.textContent="pas d'estimation";m.textContent="–"}
-    else if(x.montant!=null){s.textContent="pour le producteur"+(x.poids?", "+textePoids(x.poids):"");m.textContent="≈ "+texteMontant(x.montant)}
+    else if(x.montant!=null){s.textContent="pour le producteur"+(x.poids?", "+textePoids(x.poids):"")+(x.mieux?" · paie mieux l'éleveur":"");m.textContent="≈ "+texteMontant(x.montant)}
     else if(x.kg!=null){s.textContent="pour le producteur, par kilo";m.textContent="≈ "+eur(x.kg)}
     else{s.textContent="du prix au producteur";m.textContent=Math.round(x.part*100)+" %"}
     t.appendChild(s);li.append(t,m);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
