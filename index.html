@@ -44,7 +44,7 @@ header small{color:var(--mute);font-size:13px}
 #sheet.full{max-height:92vh;overflow-y:auto;cursor:auto}
 #sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 #sheet #result{margin:0;padding:0;background:none}
-#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#priceRow):not(#ref):not(#nocover){display:none}
+#sheet:not(.full) #result>:not(.rhead):not(#amount):not(#pct):not(#ref):not(#nocover){display:none}
 #sheet:not(.full) #plabel{display:none}
 #sheet:not(.full) #pct{font-size:14px}
 #sheet:not(.full) .thumbs img{width:48px;height:48px}
@@ -156,7 +156,7 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 .cvHead h2{font-size:24px}
 #closeCover{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--mist);color:var(--ink);font-size:24px}
 #cover h3{font-family:"Space Grotesk",system-ui,sans-serif;font-size:17px;margin:22px 0 6px}
-.cv{display:grid;grid-template-columns:1fr 90px 44px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cv{display:grid;grid-template-columns:1fr 70px 76px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .cv .b{height:8px;border-radius:4px;background:light-dark(#d5d9dd,#34403a);overflow:hidden}
 .cv .b i{display:block;height:100%;background:var(--green)}
 .cv b{text-align:right;font-variant-numeric:tabular-nums}
@@ -166,14 +166,14 @@ form input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12p
 <p id="err" role="alert"></p>
 <section id="result" hidden aria-live="polite">
   <div class="rhead"><div class="thumbs"><figure id="figScan" hidden><img id="imgScan" alt="Image capturée au scan"><figcaption>Scanné</figcaption></figure><figure id="figOff" hidden><img id="imgOff" alt="Photo du produit"><figcaption>Fiche</figcaption></figure></div><div><h2 id="pname"></h2><div id="pbrand"></div></div></div>
-  <div class="avg" id="avg" hidden>Moyenne de la filière, pas cette marque</div>
+  <div class="avg" id="avg" hidden>Moyenne de la filière, toutes marques</div>
   <div class="big" id="amount"></div>
   <div class="sub" id="pct"></div>
   <div class="split" id="split"><div class="bar"><i id="barfill"></i></div>
     <div class="legend"><span class="p">Producteur<strong id="legP"></strong></span><span>Transformation, magasin, taxes<strong id="legR"></strong></span></div></div>
   <div class="fiab" id="fiab" hidden><i></i><span></span></div>
   <div class="lab" id="labNote" hidden></div>
-  <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix ? Fais glisser</span>
+  <div class="price" id="priceRow" hidden><span class="plabel" id="plabel">Ton prix, pour voir la part qu'il représente</span>
     <div class="sl"><span>Euros</span><input type="range" id="rE" min="0" max="20" step="1" aria-label="Euros"><b id="vE"></b></div>
     <div class="sl"><span>Centimes</span><input type="range" id="rC" min="0" max="99" step="1" aria-label="Centimes"><b id="vC"></b></div></div>
   <div id="psrc"></div>
@@ -195,13 +195,13 @@ footer{font-size:13px;color:var(--mute);margin:28px 0 12px}
 footer a{color:inherit}
 </style>
 <section id="hist" hidden><h2>Derniers scans</h2><ul id="histList"></ul></section>
-<footer>Estimation par filière d'après l'Observatoire de la formation des prix et des marges (rapport 2026), pas le chiffre réel d'une marque. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Prix : <a href="https://prices.openfoodfacts.org">Open Prices</a> (relevés en magasin) ou ton prix.</footer>
+<footer>Montant pour le producteur : coût moyen de la matière première agricole par kilo, d'après l'Observatoire de la formation des prix et des marges (rapport 2026), multiplié par le poids du produit. C'est une moyenne de la filière, la même pour toutes les marques. Données produits : <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Prix : <a href="https://prices.openfoodfacts.org">Open Prices</a> (relevés en magasin) ou ton prix.</footer>
 </main>
 <div id="cover" hidden role="dialog" aria-label="Produits couverts"><div class="cvIn">
   <div class="cvHead"><h2>Produits couverts</h2><button id="closeCover" type="button" aria-label="Fermer">×</button></div>
-  <p class="meta">Part du prix payé qui revient au producteur, en moyenne pour la filière (Observatoire de la formation des prix et des marges, rapport 2026).</p>
+  <p class="meta">Pour le producteur, en € par kilo de produit (par litre pour le lait) : coût moyen de la matière première agricole, quelle que soit la marque. La barre montre la part que ça représente dans le prix moyen. Source : Observatoire de la formation des prix et des marges, rapport 2026 (chiffres 2025).</p>
   <div id="coverList"></div>
-  <h3>Suivis, mais sans chiffre publié</h3><p id="coverSans"></p>
+  <h3>Pas encore intégré</h3><p id="coverSans"></p>
   <h3>Pas couverts</h3><p>Plats préparés, biscuits et gâteaux, confiseries, boissons, sauces, conserves, charcuterie (sauf le jambon cuit), yaourts aux fruits ou à boire, laits et yaourts végétaux… Trop d'ingrédients et d'étapes entrent dans leur prix : l'Observatoire ne calcule pas la part du producteur pour ces produits.</p>
 </div></div>
 <div id="scanner" hidden>
@@ -216,36 +216,40 @@ footer a{color:inherit}
 
 <script id="logic">
 // ---- Barème OFPM 2026 (même logique que remunera_score.py) ----
+// kg  : coût de la matière première agricole en € par kg de produit (par litre pour le lait), lu dans les
+//       graphiques « Composition du prix moyen annuel au détail » du rapport OFPM 2026 (src = n° du graphique).
+//       Le même quelle que soit la marque ou le prix en rayon. ttc : prix moyen au détail la même année.
+// part: kg / (ttc / 1,055), part de la matière première dans le prix hors TVA.
 // fam : catégorie qui doit aussi être présente pour qu'un mot-clé compte (pas pour une catégorie exacte).
 const LAIT="en:dairies",VIANDE="en:meats-and-their-products",MER="en:seafood",CEREALES="en:cereals-and-their-products";
 const BAREME = [
-  {p:"Beurre plaquette 250 g",part:.626,tags:["en:butters"],mots:["butter"],fam:LAIT},
-  {p:"Bûchette de chèvre",part:.581,tags:["en:goat-cheeses"],mots:["goat-cheese", "goats-milk-cheese"],fam:LAIT},
-  {p:"Emmental",part:.512,tags:["en:emmentals"],mots:["emmental"],fam:LAIT},
-  {p:"Camembert",part:null,tags:["en:camemberts"],mots:["camembert"],fam:LAIT},
-  {p:"Yaourt nature",part:.133,tags:["en:plain-yogurts"],mots:["plain-yogurt", "plain-yoghurt", "natural-yogurt"],fam:LAIT},
-  {p:"Lait UHT demi-écrémé",part:.489,tags:["en:semi-skimmed-milks"],mots:["semi-skimmed-milk"],fam:LAIT},
-  {p:"Jambon cuit",part:.169,tags:["en:cooked-hams", "en:white-hams"],mots:["cooked-ham", "white-ham"],fam:VIANDE},
-  {p:"Côte de porc",part:.421,tags:["en:pork-chops"],mots:["pork-chop"],fam:VIANDE},
-  {p:"Rôti de porc",part:null,tags:["en:pork-roasts"],mots:["pork-roast"],fam:VIANDE},
-  {p:"Longe de porc (viande de porc par défaut)",part:.493,tags:["en:pork"],mots:[],fam:VIANDE},
-  {p:"Steak haché 15 % MG",part:.602,tags:["en:ground-beef"],mots:["ground-beef", "minced-beef", "beef-burger", "steak-hache", "boeuf-hache"],fam:VIANDE},
-  {p:"Panier viande de veau",part:.707,tags:["en:veal", "en:veal-meat"],mots:["veal"],fam:VIANDE},
-  {p:"Viande ovine fraîche",part:.34,tags:["en:lamb-meat"],mots:["lamb", "mutton"],fam:VIANDE},
-  {p:"Panier viande de bœuf",part:.634,tags:["en:beef"],mots:["beef"],fam:VIANDE},
-  {p:"Poulet entier Label Rouge",part:.466,tags:["en:whole-chickens"],mots:["whole-chicken"],fam:VIANDE},
-  {p:"Escalope / filet de poulet",part:.396,tags:["en:chicken-breasts"],mots:["chicken-breast", "chicken-fillet", "chicken-escalope"],fam:VIANDE},
-  {p:"Cuisse de poulet",part:.364,tags:["en:chicken-legs", "en:chicken-thighs"],mots:["chicken-leg", "chicken-thigh", "drumstick"],fam:VIANDE},
-  {p:"Baguette",part:.06,tags:["en:baguettes"],mots:["baguette"],fam:CEREALES},
-  {p:"Pâtes sèches",part:.22,tags:["en:dry-pastas"],mots:["dry-pasta", "dried-pasta"],fam:CEREALES},
-  {p:"Moule de bouchot",part:.55,tags:["en:mussels"],mots:["mussel"],fam:MER},
-  {p:"Saumon fumé (matière importée)",part:.41,tags:["en:smoked-salmons"],mots:["smoked-salmon"],fam:MER},
-  {p:"Truite portion",part:.45,tags:["en:trouts"],mots:["trout"],fam:MER},
-  {p:"Filet de lieu noir",part:null,tags:["en:pollock-fillets"],mots:["pollock", "saithe", "coley"],fam:MER},
-  {p:"Pomme de terre",part:null,tags:["en:potatoes"],mots:[],fam:null},
-  {p:"Panier de 9 fruits (prix expédition)",part:.5,tags:["en:fresh-fruits"],mots:[],fam:null},
-  {p:"Panier de 10 légumes (prix expédition)",part:.5,tags:["en:fresh-vegetables"],mots:[],fam:null},
-  {p:"Panier 5 produits laitiers",part:.374,tags:["en:dairies"],mots:[],fam:null}
+  {p:"Beurre plaquette 250 g",kg:6.14,ttc:10.34,part:0.626,an:2025,src:"graphique 123",tags:["en:butters"],mots:["butter"],fam:LAIT},
+  {p:"Bûchette de chèvre",kg:7.33,ttc:11.34,part:0.682,an:2025,src:"graphique 163, lait français 6,25 + importé 0,80 + stocks 0,28",tags:["en:goat-cheeses"],mots:["goat-cheese", "goats-milk-cheese"],fam:LAIT},
+  {p:"Emmental",kg:4.43,ttc:9.12,part:0.512,an:2025,src:"graphique 118",tags:["en:emmentals"],mots:["emmental"],fam:LAIT},
+  {p:"Camembert",kg:2.97,ttc:8.74,part:0.359,an:2025,src:"graphique 120",tags:["en:camemberts"],mots:["camembert"],fam:LAIT},
+  {p:"Yaourt nature",kg:0.3,ttc:2.36,part:0.134,an:2025,src:"graphique 116",tags:["en:plain-yogurts"],mots:["plain-yogurt", "plain-yoghurt", "natural-yogurt"],fam:LAIT},
+  {p:"Lait UHT demi-écrémé",kg:0.31,ttc:1.11,part:0.295,an:2025,src:"graphique 114, € par litre ; lait payé 0,51 €/L au producteur",tags:["en:semi-skimmed-milks"],mots:["semi-skimmed-milk"],fam:LAIT},
+  {p:"Jambon cuit",kg:4.4,ttc:13.6,part:0.341,an:2025,src:"graphique 42",tags:["en:cooked-hams", "en:white-hams"],mots:["cooked-ham", "white-ham"],fam:VIANDE},
+  {p:"Côte de porc",kg:2.81,ttc:7.03,part:0.422,an:2025,src:"graphique 38",tags:["en:pork-chops"],mots:["pork-chop"],fam:VIANDE},
+  {p:"Rôti de porc",kg:3.1,ttc:6.95,part:0.471,an:2025,src:"graphique 40",tags:["en:pork-roasts"],mots:["pork-roast"],fam:VIANDE},
+  {p:"Longe de porc (viande de porc par défaut)",kg:2.96,ttc:8.17,part:0.382,an:2025,src:"graphique 36",tags:["en:pork"],mots:[],fam:VIANDE},
+  {p:"Steak haché 15 % MG",kg:8.2,ttc:14.38,part:0.602,an:2025,src:"graphique 59",tags:["en:ground-beef"],mots:["ground-beef", "minced-beef", "beef-burger", "steak-hache", "boeuf-hache"],fam:VIANDE},
+  {p:"Panier viande de veau",kg:11.57,ttc:17.26,part:0.707,an:2025,src:"graphique 63",tags:["en:veal", "en:veal-meat"],mots:["veal"],fam:VIANDE},
+  {p:"Viande ovine fraîche",kg:12.42,ttc:18.92,part:0.693,an:2025,src:"graphique 84, France 6,09 + import 6,33",tags:["en:lamb-meat"],mots:["lamb", "mutton"],fam:VIANDE},
+  {p:"Panier viande de bœuf",kg:9.51,ttc:15.83,part:0.634,an:2025,src:"graphique 57",tags:["en:beef"],mots:["beef"],fam:VIANDE},
+  {p:"Poulet entier Label Rouge",kg:2.9,ttc:6.56,part:0.466,an:2025,src:"graphique 100",tags:["en:whole-chickens"],mots:["whole-chicken"],fam:VIANDE},
+  {p:"Escalope / filet de poulet",kg:3.42,ttc:11.83,part:0.305,an:2025,src:"graphique 96",tags:["en:chicken-breasts"],mots:["chicken-breast", "chicken-fillet", "chicken-escalope"],fam:VIANDE},
+  {p:"Cuisse de poulet",kg:1.6,ttc:5.24,part:0.322,an:2025,src:"graphique 98",tags:["en:chicken-legs", "en:chicken-thighs"],mots:["chicken-leg", "chicken-thigh", "drumstick"],fam:VIANDE},
+  {p:"Baguette",kg:0.24,ttc:4.05,part:0.063,an:2025,src:"graphique 171",tags:["en:baguettes"],mots:["baguette"],fam:CEREALES},
+  {p:"Pâtes sèches",kg:0.39,ttc:1.91,part:0.215,an:2025,src:"graphique 184",tags:["en:dry-pastas"],mots:["dry-pasta", "dried-pasta"],fam:CEREALES},
+  {p:"Moule de bouchot",kg:2.43,ttc:4.67,part:0.549,an:2024,src:"graphique 251",tags:["en:mussels"],mots:["mussel"],fam:MER},
+  {p:"Saumon fumé (matière importée)",kg:15.81,ttc:39.57,part:0.422,an:2025,src:"graphique 244",tags:["en:smoked-salmons"],mots:["smoked-salmon"],fam:MER},
+  {p:"Truite portion",kg:5.4,ttc:12.5,part:0.456,an:2024,src:"graphique 247",tags:["en:trouts"],mots:["trout"],fam:MER},
+  {p:"Filet de lieu noir",kg:5.94,ttc:12.41,part:0.505,an:2025,src:"graphique 236, criée 0,71 + import 5,23",tags:["en:pollock-fillets"],mots:["pollock", "saithe", "coley"],fam:MER},
+  {p:"Pomme de terre",kg:null,ttc:null,part:null,an:null,src:"",tags:["en:potatoes"],mots:[],fam:null},
+  {p:"Panier de 9 fruits (prix expédition)",kg:1.8,ttc:3.42,part:0.555,an:2025,src:"graphique 206, valeur à l'expédition",tags:["en:fresh-fruits"],mots:[],fam:null},
+  {p:"Panier de 10 légumes (prix expédition)",kg:1.08,ttc:2.32,part:0.491,an:2025,src:"graphique 194, valeur à l'expédition",tags:["en:fresh-vegetables"],mots:[],fam:null},
+  {p:"Panier 5 produits laitiers",kg:null,ttc:null,part:0.374,an:2025,src:"graphique 125 (part du prix HT, pas de prix au kilo)",tags:["en:dairies"],mots:[],fam:null}
 ];
 const EXCLUS=["peanut", "nut-butter", "legume", "cocoa", "shea", "plant-based", "non-dairy", "dairy-substitute", "soy", "almond", "oat-", "rice-milk", "coconut", "vegan", "vegetarian", "substitute", "analogue", "broth", "stock", "flavour", "flavor", "crisps", "chips", "sauce", "soup", "meals", "pizza", "sandwich", "biscuit", "cake", "candies", "chocolate", "lettuce", "tomato"];
 const HORS=["broth", "stock", "sauce", "condiment", "meals", "snack", "canned", "soup", "pizza", "sandwich", "biscuit", "confection", "dehydrated", "baby-food", "compote", "fruit-yogurt", "yogurt-with-fruit", "flavoured-yogurt", "yogurt-drink", "fermented-milk-drink", "with-fruits", "raw-cured", "dry-cured", "dried-ham", "sausage", "merguez", "salami", "rillette", "-pate", "terrine", "meat-ball", "nugget", "breaded", "poultry-ham", "cooked-chicken", "cooked-poultr", "roasted", "-rotis", "roast-slices", "smoked-trout", "fresh-pasta", "gnocchi", "prepared-vegetables"];
@@ -253,6 +257,7 @@ const HORS=["broth", "stock", "sauce", "condiment", "meals", "snack", "canned", 
 const PRIX_CATEGORIES={"en:butters":{"g":0.01118,"unite":2.6,"n":241},"en:goat-cheeses":{"g":0.017643,"unite":2.75,"n":283},"en:camemberts":{"g":0.012501,"unite":2.86,"n":151},"en:plain-yogurts":{"g":0.00278,"unite":1.77,"n":260},"en:semi-skimmed-milks":{"g":0.009367,"ml":0.00167,"unite":2.91,"n":252},"en:white-hams":{"g":0.019804,"unite":2.935,"n":270},"en:pork-roasts":{"g":0.017313,"unite":3.17,"n":25},"en:pork":{"g":0.011,"unite":2.31,"n":254},"en:veal-meat":{"g":0.014864,"unite":3.9,"n":35},"en:lamb-meat":{"g":0.015107,"unite":20.45,"n":12},"en:beef":{"g":0.019682,"unite":7.7,"n":287},"en:whole-chickens":{"g":0.005869,"unite":8.49,"n":20},"en:chicken-breasts":{"g":0.01465,"unite":4.19,"n":38},"en:chicken-thighs":{"g":0.0107,"unite":5.0,"n":21},"en:baguettes":{"g":0.00436,"unite":1.09,"n":162},"en:dry-pastas":{"g":0.00314,"unite":1.64,"n":278},"en:mussels":{"g":0.012552,"unite":3.9,"n":49},"en:smoked-salmons":{"g":0.049583,"unite":5.7,"n":173},"en:trouts":{"g":0.044167,"unite":5.275,"n":92},"en:pollock-fillets":{"g":0.009421,"unite":6.035,"n":50},"en:potatoes":{"g":0.003577,"unite":2.805,"n":248},"en:fresh-fruits":{"g":0.00898,"unite":3.29,"n":125},"en:fresh-vegetables":{"g":0.00796,"unite":2.26,"n":191},"en:dairies":{"g":0.008736,"ml":0.003044,"unite":2.3,"n":249},"en:salted-butters":{"g":0.012425,"unite":3.735,"n":10},"en:unsalted-butters":{"g":0.0118,"unite":2.79,"n":192},"en:half-salted-butter":{"g":0.0118,"unite":2.78,"n":296},"en:whole-milks":{"g":0.0103,"ml":0.00198,"unite":2.36,"n":180},"en:skimmed-milks":{"g":0.00985,"ml":0.00153,"unite":2.98,"n":152},"en:milks":{"g":0.006827,"ml":0.0016,"unite":1.98,"n":135},"en:creams":{"g":0.005765,"ml":0.00638,"unite":2.105,"n":254},"en:cheeses":{"g":0.01356,"unite":2.63,"n":218},"en:yogurts":{"g":0.004729,"ml":0.01024,"unite":2.08,"n":184},"en:hams":{"g":0.018542,"unite":3.11,"n":247},"en:fresh-ground-steaks":{"g":0.02305,"unite":5.885,"n":100},"en:beef-steaks":{"g":0.018852,"unite":8.55,"n":297},"en:pastas":{"g":0.0045,"unite":1.915,"n":266},"en:breads":{"g":0.00728,"unite":2.09,"n":218},"en:apples":{"g":0.003512,"unite":1.99,"n":113},"en:bananas":{"unite":1.99,"n":113},"en:tomatoes":{"g":0.005,"unite":1.995,"n":210},"en:carrots":{"g":0.004625,"unite":1.69,"n":258},"en:smoked-fishes":{"g":0.041444,"unite":5.28,"n":252}};
 // FIN_PRIX_CATEGORIES
 const BIO={p:"Panier bio lait + beurre",part:.411};
+const FACTEUR_BIO=1.059; // lait bio payé 0,54 €/L au producteur contre 0,51 €/L (graphiques 114 et 136, 2025)
 const FAMILLE_BIO=new Set(["Beurre plaquette 250 g", "Lait UHT demi-écrémé"]);
 const BIO_LABELS=["en:organic","fr:ab-agriculture-biologique","en:eu-organic"];
 
@@ -268,8 +273,8 @@ function evaluer(cats,labels){
     else if((L.fam==null||cats.includes(L.fam))&&L.mots.some(m=>cats.some(c=>c.includes(m)&&!EXCLUS.some(x=>c.includes(x)))))how="mot-clé dans les catégories";
     if(!how)continue;
     if(L.part==null){sans=sans||L.p;continue}
-    if(bio&&FAMILLE_BIO.has(L.p))return{ref:BIO.p,part:BIO.part,score:score(BIO.part),how:"lait ou beurre bio"};
-    return{ref:L.p,part:L.part,score:score(L.part),how};
+    if(bio&&FAMILLE_BIO.has(L.p))return{ref:L.p+" (bio)",part:BIO.part,kg:Math.round(L.kg*FACTEUR_BIO*100)/100,an:L.an,src:L.src,score:score(BIO.part),how:"lait ou beurre bio"};
+    return{ref:L.p,part:L.part,kg:L.kg,an:L.an,src:L.src,score:score(L.part),how};
   }
   if(sans)return{ref:null,part:null,score:"?",motif:"sanschiffre",sans,how:`Reconnu (${sans}), mais l'Observatoire ne publie pas de chiffre pour ce produit.`};
   return{ref:null,part:null,score:"?",motif:"hors",how:"Catégorie hors des filières suivies par l'Observatoire."};
@@ -305,21 +310,18 @@ async function lookup(code,photo){
     const ancien=getHist().find(x=>x.code===code&&x.src==="toi");
     cur={code,p:d.product,photo,res:evaluer(d.product.categories_tags,d.product.labels_tags),prix:ancien?ancien.prix:null,src:ancien?"toi":null};
     const c=cur;
+    // Le montant vient du poids du produit (€ de matière agricole par kg × poids) : il est connu tout de
+    // suite et ne dépend pas du prix. Le prix sert seulement à dire quelle part du prix payé ça représente.
+    c.kgEff=kgEffectif(c.p,c.res);c.poids=poidsProduit(c.p);
+    c.montant=c.kgEff!=null&&c.poids?c.kgEff*c.poids.q/1000:null;
     if(c.res.part!=null&&!c.prix){
-      // Le chiffre affiché ne doit plus bouger une fois montré : on attend au plus 1,2 s les relevés
-      // de ce produit (ou on les a déjà en cache), sinon on prend l'estimation par catégorie,
-      // calculée sur place avec la table intégrée. Un relevé arrivé en retard est gardé pour la suite.
-      let x=prixEnCache(code);
-      if(!x){
-        c.attente=true;render();
-        const req=prixReleve(code).then(r=>{if(r)mettreEnCache(code,r);return r});
-        x=await Promise.race([req,new Promise(r=>setTimeout(()=>r(null),1200))]);
-        c.attente=false;
-        // (un relevé arrivé en retard est seulement mis en cache : le chiffre affiché ne bouge pas)
-      }
-      if(!x)x=estimationStatique(c.p,c.res);
-      if(x){c.prix=c.base=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime;c.parKg=!!x.parKg}
-    }else c.base=c.prix;
+      const x=prixEnCache(code)||estimationStatique(c.p,c.res);
+      if(x){c.prix=x.prix;c.src=x.src;c.n=x.n;c.estime=!!x.estime;c.parKg=!!x.parKg}
+      if(!prixEnCache(code))prixReleve(code).then(r=>{
+        if(!r)return;mettreEnCache(code,r);
+        if(cur===c&&c.src!=="toi"){c.prix=r.prix;c.src=r.src;c.n=r.n;c.estime=false;c.parKg=false;render();save()}
+      });
+    }
     render();save();
   }catch(e){
     const msg="Open Food Facts ne répond pas ("+e.message+"). Réessaie dans un instant.";
@@ -341,6 +343,23 @@ async function prixReleve(code){
     return{prix:Math.round(m*100)/100,n:v.length,src:v.length===1?"1 relevé en magasin (Open Prices)":`médiane de ${v.length} relevés en magasin sur 12 mois (Open Prices)`};
   }catch{return null}
 }
+
+// € de matière première agricole par kg du produit. Pour les produits laitiers qui retombent sur le
+// panier de 5 produits (crème, autres fromages…), l'OFPM ne donne qu'une part du prix : on l'applique
+// au prix moyen au kilo de la catégorie (table PRIX_CATEGORIES), donc toujours sans le prix de ce produit.
+function kgEffectif(p,res){
+  if(res.kg!=null)return res.kg;
+  if(res.part==null)return null;
+  const u=String(p.product_quantity_unit||"g").toLowerCase()==="ml"?"ml":"g";
+  const t=(p.categories_tags||[]).filter(t=>t.startsWith("en:")&&t!=="en:dairies"&&PRIX_CATEGORIES[t]&&PRIX_CATEGORIES[t][u]).pop();
+  return t?Math.round(res.part*PRIX_CATEGORIES[t][u]*1000/1.055*100)/100:null;
+}
+function poidsProduit(p){
+  const q=+p.product_quantity,u=String(p.product_quantity_unit||"g").toLowerCase();
+  return q>0&&(u==="g"||u==="ml")?{q,u}:null;
+}
+function texteMontant(x){return eur(x<1?Math.round(x*100)/100:Math.round(x*20)/20)}
+function textePoids(w){return w.u==="ml"?(w.q>=1000?(w.q/1000).toLocaleString("fr-FR")+" L":w.q+" ml"):(w.q>=1000?(w.q/1000).toLocaleString("fr-FR")+" kg":w.q+" g")}
 
 // Relevés de prix déjà obtenus, gardés 30 jours dans ce navigateur : le prochain scan est immédiat.
 function prixEnCache(code){try{const x=JSON.parse(localStorage.getItem("rs-prix")||"{}")[code];return x&&Date.now()-x.t<30*864e5?x:null}catch{return null}}
@@ -407,10 +426,9 @@ function fiabilite(res,ori,label,prix){
   let origineDite=false;
   if(ori&&ori.fr===false&&!/importée/.test(res.ref)){n=0;origineDite=true;r.push("Origine "+ori.txt+" : les chiffres de l'Observatoire décrivent les filières françaises.")}
   else if(ori&&ori.fr===null)n=Math.min(n,1);
-  if(label){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, la part réelle est sans doute plus haute que la moyenne.")}
-  if(prix.parKg)r.push("Poids du produit inconnu : le calcul est fait pour 1 kilo.");
-  if(prix.estime)r.push("Prix estimé d'après des produits de la même catégorie, pas relevé pour ce produit : corrige-le si tu l'as sous les yeux.");
-  else if(prix.src&&prix.src!=="toi"&&prix.n<3)r.push("Prix basé sur "+(prix.n===1?"un seul relevé":prix.n+" relevés")+" en magasin : le montant peut varier.");
+  if(label){n=Math.min(n,1);r.push("Label « "+label+" » : le prix payé au producteur est encadré, le montant réel est sans doute plus haut que cette moyenne.")}
+  if(!prix.poids)r.push("Poids du produit inconnu dans Open Food Facts : le montant est donné au kilo.");
+  if(res.kg==null&&prix.kgEff!=null)r.push("Pas de chiffre au kilo pour ce produit : estimation à partir de la part moyenne du panier laitier et du prix moyen de sa catégorie.");
   return{niveau:["faible","moyenne","bonne"][n],raisons:r,origineDite};
 }
 
@@ -444,40 +462,39 @@ function render(){
     return;
   }
   $("amount").classList.remove("none");$("nocover").hidden=true;
-  $("split").hidden=false;
-  $("avg").hidden=false;$("priceRow").hidden=false;$("barfill").style.width=(res.part*100)+"%";$("ref").textContent="";
-  const cts=Math.round(res.part*100);
-  if(cur.attente){
-    // ≤ 1,2 s : on réserve la place du montant plutôt que d'afficher un chiffre qui va changer.
-    $("amount").textContent="";const s=document.createElement("span");s.className="wait";$("amount").appendChild(s);
-    $("pct").textContent="pour le producteur";$("legP").textContent=$("legR").textContent="";$("psrc").textContent="";
-  }else if(cur.prix){
-    // Arrondi aux 10 centimes : une moyenne de filière ne permet pas plus de précision.
-    const prod=Math.round(cur.prix*res.part*10)/10;
-    $("amount").textContent="≈ "+eur(prod);
-    $("pct").textContent=cur.parKg?"pour le producteur par kilo acheté à "+eur(cur.prix)+" ("+cts+" %)":"pour le producteur, sur "+eur(cur.prix)+(cur.estime?" (prix estimé)":"")+" · "+cts+" %";
-    $("legP").textContent="≈ "+eur(prod);$("legR").textContent="≈ "+eur(Math.max(0,cur.prix-prod));
-    $("psrc").textContent=cur.src==="toi"?"Prix choisi par toi.":"Prix "+(cur.estime?"":": ")+cur.src+". Touche ton prix ci-dessus s'il est différent.";
-    $("more").textContent="Touche pour le détail";$("more").className="";
+  $("avg").hidden=false;$("priceRow").hidden=false;$("ref").textContent="";
+  const kg=cur.kgEff,unite=(cur.poids&&cur.poids.u==="ml")||/^Lait/.test(res.ref)?"litre":"kilo";
+  if(cur.montant!=null){
+    $("amount").textContent="≈ "+texteMontant(cur.montant);
+    $("pct").textContent="pour le producteur, pour "+textePoids(cur.poids)+", quel que soit le prix";
+  }else if(kg!=null){
+    $("amount").textContent="≈ "+eur(kg)+" le "+unite;
+    $("pct").textContent="pour le producteur (poids du produit inconnu)";
   }else{
-    // Sans prix, un montant ne veut rien dire : on montre la part du prix.
-    $("amount").textContent=cts+" % du prix";
-    $("pct").textContent="va au producteur";
-    $("legP").textContent=cts+" %";$("legR").textContent=(100-cts)+" %";
-    $("psrc").textContent="Aucun prix connu pour ce produit : touche ton prix ci-dessus pour voir le montant.";
-    $("more").textContent="Touche pour le détail";$("more").className="";
+    $("amount").textContent=Math.round(res.part*100)+" % du prix";$("pct").textContent="pour le producteur";
   }
+  // Détail : quelle part du prix payé ça représente (le prix ne change pas le montant ci-dessus).
+  const base=cur.montant;
+  if(base!=null&&cur.prix&&!cur.parKg&&cur.prix>base){
+    $("split").hidden=false;$("barfill").style.width=(base/cur.prix*100)+"%";
+    $("legP").textContent="≈ "+texteMontant(base);$("legR").textContent="≈ "+eur(cur.prix-base);
+    $("psrc").textContent="Sur "+eur(cur.prix)+(cur.src==="toi"?" (ton prix)":cur.estime?" (prix estimé)":" (prix relevé en magasin)")+" : "+Math.round(base/cur.prix*100)+" % pour le producteur. Si tu paies plus cher, le producteur ne touche pas plus : c'est la marque et le magasin qui gagnent plus.";
+  }else{$("split").hidden=true;$("psrc").textContent=""}
+  $("more").textContent="Touche pour le détail";$("more").className="";
   majCurseurs();
   const ori=origine(p),label=labelRemu(p),f=fiabilite(res,ori,label,cur),st=sites(p);
   $("fiab").hidden=false;$("fiab").className="fiab f-"+f.niveau;$("fiab").querySelector("span").textContent="Fiabilité : "+f.niveau;
-  $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : prix garanti au producteur. La part réelle est probablement plus élevée que cette moyenne.":"";
+  $("labNote").hidden=!label;$("labNote").textContent=label?"Label « "+label+" » : le producteur est payé un prix garanti, sans doute plus que cette moyenne.":"";
   const ul=$("whyList");ul.textContent="";
   const lignes=[...f.raisons,
     ...(f.origineDite?[]:["Origine : "+(ori?ori.txt+(ori.fr===null?" (les chiffres décrivent les filières françaises)":""):"non renseignée")+"."]),
     st.length?"Transformé ou conditionné en : "+st.join(", ")+" (code emballeur). Le nom de l'éleveur ou du cultivateur n'est pas connu.":"Site de transformation non renseigné. Le nom de l'éleveur ou du cultivateur n'est pas connu."];
   for(const t of lignes){const li=document.createElement("li");li.textContent=t;ul.appendChild(li)}
   $("why").hidden=false;
-  $("warn").textContent="Calcul : part moyenne du producteur dans la filière (Observatoire de la formation des prix et des marges, rapport 2026, catégorie « "+res.ref+" », "+cts+" %) × prix. Le montant réel pour cette marque peut être différent.";
+  $("warn").textContent=(res.kg!=null
+    ?"Calcul : coût de la matière première agricole pour « "+res.ref+" », "+eur(res.kg)+" par "+unite+" (Observatoire de la formation des prix et des marges, rapport 2026, "+res.src+", année "+res.an+")"
+    :"Calcul : "+Math.round(res.part*100)+" % (part de la matière agricole dans le prix du panier de 5 produits laitiers, OFPM 2026) × prix moyen au kilo de la catégorie ("+(kg!=null?eur(kg)+" par "+unite:"inconnu")+")")
+    +(cur.poids?" × "+textePoids(cur.poids):"")+". C'est ce que l'industrie paie pour la matière agricole contenue dans le produit, en moyenne : le même montant quelle que soit la marque.";
 }
 // ---- Prix en deux curseurs : euros et centimes. On glisse, le montant suit en direct.
 function majCurseurs(){
@@ -504,13 +521,14 @@ for(const id of ["rE","rC"]){
 
 // ---- Écran « Produits couverts » (construit à partir du barème : une seule source de chiffres) ----
 const FILIERES=[
-  ["Lait et produits laitiers",[["Beurre plaquette 250 g","Beurre"],["Bûchette de chèvre","Fromage de chèvre"],["Emmental","Emmental"],["Lait UHT demi-écrémé","Lait demi-écrémé"],["Panier bio lait + beurre","Lait et beurre bio"],["Panier 5 produits laitiers","Autres produits laitiers (moyenne)"],["Yaourt nature","Yaourt nature"]]],
+  ["Lait et produits laitiers",[["Beurre plaquette 250 g","Beurre"],["Bûchette de chèvre","Fromage de chèvre"],["Emmental","Emmental"],["Lait UHT demi-écrémé","Lait demi-écrémé"],["Panier 5 produits laitiers","Autres produits laitiers (moyenne)"],["Yaourt nature","Yaourt nature"]]],
   ["Viande",[["Panier viande de veau","Veau"],["Panier viande de bœuf","Bœuf"],["Steak haché 15 % MG","Steak haché"],["Longe de porc (viande de porc par défaut)","Porc (longe, filet…)"],["Côte de porc","Côte de porc"],["Viande ovine fraîche","Agneau"],["Jambon cuit","Jambon cuit"]]],
   ["Volaille",[["Poulet entier Label Rouge","Poulet entier"],["Escalope / filet de poulet","Filet de poulet"],["Cuisse de poulet","Cuisse de poulet"]]],
   ["Poisson et fruits de mer",[["Moule de bouchot","Moules"],["Truite portion","Truite fraîche"],["Saumon fumé (matière importée)","Saumon fumé"]]],
   ["Fruits et légumes frais",[["Panier de 9 fruits (prix expédition)","Fruits frais"],["Panier de 10 légumes (prix expédition)","Légumes frais"]]],
   ["Pain et pâtes",[["Pâtes sèches","Pâtes sèches"],["Baguette","Baguette"]]]];
-function partDe(nom){if(nom===BIO.p)return BIO.part;const l=BAREME.find(x=>x.p===nom);return l?l.part:null}
+function partDe(nom){const l=BAREME.find(x=>x.p===nom);return l?l.part:null}
+function kgDe(nom){const l=BAREME.find(x=>x.p===nom);return l?l.kg:null}
 function dessinerCouverts(){
   const box=$("coverList");if(box.childElementCount)return;
   for(const [titre,lignes] of FILIERES){
@@ -520,7 +538,7 @@ function dessinerCouverts(){
       const d=document.createElement("div");d.className="cv";
       const t=document.createElement("span");t.textContent=libelle;
       const b=document.createElement("span");b.className="b";const i=document.createElement("i");i.style.width=(v*100)+"%";b.appendChild(i);
-      const n=document.createElement("b");n.textContent=Math.round(v*100)+" %";
+      const k=kgDe(nom),n=document.createElement("b");n.textContent=k!=null?eur(k)+(/^Lait/.test(nom)?"/L":"/kg"):Math.round(v*100)+" %";
       d.append(t,b,n);box.appendChild(d);
     }
   }
@@ -536,7 +554,7 @@ function getHist(){try{return JSON.parse(localStorage.getItem("rs-hist")||"[]")}
 function save(){
   if(!cur||!cur.p)return;
   const {code,p,res}=cur,h=getHist().filter(x=>x.code!==code);
-  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.prix||null,src:cur.src||null,parKg:!!cur.parKg,at:Date.now()});
+  h.unshift({code,name:p.product_name||code,part:res.part,prix:cur.src==="toi"?cur.prix:null,src:cur.src==="toi"?"toi":null,montant:cur.montant,kg:cur.kgEff,poids:cur.poids,at:Date.now()});
   try{localStorage.setItem("rs-hist",JSON.stringify(h.slice(0,20)))}catch{}
   drawHist();
 }
@@ -547,7 +565,8 @@ function drawHist(){
     const li=document.createElement("li"),t=document.createElement("div"),s=document.createElement("small"),m=document.createElement("b");
     t.textContent=x.name;
     if(x.part==null){s.textContent="pas d'estimation";m.textContent="–"}
-    else if(x.prix){s.textContent="sur "+eur(x.prix)+(x.parKg?"/kg":"");m.textContent="≈ "+eur(Math.round(x.prix*x.part*10)/10)}
+    else if(x.montant!=null){s.textContent="pour le producteur"+(x.poids?", "+textePoids(x.poids):"");m.textContent="≈ "+texteMontant(x.montant)}
+    else if(x.kg!=null){s.textContent="pour le producteur, par kilo";m.textContent="≈ "+eur(x.kg)}
     else{s.textContent="du prix au producteur";m.textContent=Math.round(x.part*100)+" %"}
     t.appendChild(s);li.append(t,m);li.addEventListener("click",()=>lookup(x.code));li.style.cursor="pointer";ul.appendChild(li);
   }

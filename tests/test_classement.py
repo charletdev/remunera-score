@@ -18,7 +18,7 @@ CAS = [
     ("yaourt aux fruits bio", "en:dairies,en:dairy-desserts,en:yogurts,en:fruit-yogurts", "en:organic", None),
     ("yaourt à boire", "en:beverages,en:dairies,en:yogurts,en:yogurt-drinks", "", None),
     ("yaourt soja", "en:plant-based-foods-and-beverages,en:dairy-substitutes,en:non-dairy-yogurts,en:soy-milk-yogurts", "", None),
-    ("lait demi-écrémé bio", "en:dairies,en:milks,en:semi-skimmed-milks", "en:organic", "Panier bio lait + beurre"),
+    ("lait demi-écrémé bio", "en:dairies,en:milks,en:semi-skimmed-milks", "en:organic", "Lait UHT demi-écrémé (bio)"),
     ("jambon cuit", "en:meats-and-their-products,en:cooked-charcuterie,en:hams,en:white-hams", "", "Jambon cuit"),
     ("jambon serrano", "en:meats-and-their-products,en:prepared-meats,en:hams,en:raw-cured-meats,en:dried-hams", "", None),
     ("saucisses Knacki", "en:meats-and-their-products,en:pork-and-its-products,en:sausages,en:pork-sausages", "", None),
@@ -32,6 +32,21 @@ CAS = [
     ("mâche", "en:plant-based-foods,en:vegetables,en:fresh-vegetables,en:corn-salad", "", "Panier de 10 légumes (prix expédition)"),
     ("carottes râpées", "en:vegetables,en:prepared-vegetables,en:fresh-vegetables,en:grated-carrots", "", None),
 ]
+
+
+class TestMontant(unittest.TestCase):
+    def test_beurre_250g(self):
+        res = evaluer(["en:dairies", "en:butters"], quantite=250)
+        self.assertAlmostEqual(res["montant_producteur_eur"], 1.535, delta=0.006)  # 6,14 €/kg × 0,25 kg
+
+    def test_sans_poids(self):
+        res = evaluer(["en:dairies", "en:butters"])
+        self.assertIsNone(res["montant_producteur_eur"])
+        self.assertEqual(res["matiere_premiere_eur_par_kg"], 6.14)
+
+    def test_bio(self):
+        res = evaluer(["en:dairies", "en:milks", "en:semi-skimmed-milks"], ["en:organic"], quantite=1000, unite="ml")
+        self.assertEqual(res["montant_producteur_eur"], 0.33)  # 0,31 × 0,54/0,51
 
 
 class TestClassement(unittest.TestCase):
